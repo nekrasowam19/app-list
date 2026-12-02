@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11131a">
+<title>Series Library — prototype 0.1</title>
+<style>
+:root{--bg:#101219;--panel:#191c26;--panel2:#202431;--text:#f4f5f8;--muted:#9ba2b2;--line:#303646;--accent:#a78bfa;--accent2:#7c6be8;--good:#71c7a2;--warn:#e5b96e;--danger:#e58b93}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#292344 0%,var(--bg) 48%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;color:inherit;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 13px}button:hover{border-color:var(--accent)}button.primary{background:var(--accent2);border-color:var(--accent2);color:white}button.ghost{background:transparent}button.small{padding:7px 10px;font-size:13px}
+header{max-width:1180px;margin:auto;padding:22px 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#b69aff,#6254c8);display:grid;place-items:center;font-size:22px;box-shadow:0 8px 28px #8066e744}
+h1{font-size:20px;margin:0;letter-spacing:.2px}.sub{color:var(--muted);font-size:12px}.header-actions{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1180px;margin:auto;padding:12px 20px 100px}.hero{padding:18px 0 16px}.hero h2{font-size:27px;margin:0 0 4px}.hero p{margin:0;color:var(--muted)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}.search{flex:1;min-width:190px}.field{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--text);outline:none;width:100%}.field:focus{border-color:var(--accent)}select.field{width:auto;min-width:145px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:2px 0 12px}.tab{white-space:nowrap;border-radius:999px;padding:8px 13px;font-size:13px}.tab.active{background:#39305d;border-color:#7664c4;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 18px}.stat{background:#ffffff08;border:1px solid var(--line);border-radius:14px;padding:12px}.stat b{font-size:20px;display:block}.stat span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0;transition:.18s}.card:hover{transform:translateY(-2px);border-color:#7161b8}.poster{height:175px;background:linear-gradient(145deg,#39324e,#242938 60%,#171a22);display:flex;align-items:center;justify-content:center;text-align:center;padding:15px;position:relative;color:#c9c4dc;font-weight:650;font-size:15px;overflow:hidden}.poster:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#ffffff18,transparent 58%)}.poster span{position:relative;text-shadow:0 2px 12px #000}.poster .star{position:absolute;top:9px;right:9px;color:#f4d27b;background:#14151dcc;border-radius:99px;padding:4px 7px;font-size:12px}.card-body{padding:11px}.card-title{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta{font-size:12px;color:var(--muted);margin-top:4px}.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.chip{font-size:11px;color:#d4cafa;background:#7766c226;border:1px solid #7766c24d;padding:3px 7px;border-radius:99px}.score{font-weight:700;color:#f3d17b}.empty{padding:40px 18px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#141720ee;backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));z-index:5}nav button{flex:1;max-width:180px;background:transparent;border:0;color:var(--muted);font-size:12px;padding:8px 5px}nav button.active{color:#d5c9ff;background:#7766c222}
+.overlay{position:fixed;inset:0;background:#05060acc;display:none;align-items:flex-end;justify-content:center;z-index:10;padding:14px}.overlay.show{display:flex}.modal{width:min(720px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:19px;box-shadow:0 24px 80px #0009}.modal-head{display:flex;justify-content:space-between;gap:10px;align-items:start}.modal h3{margin:0;font-size:21px}.close{font-size:20px;padding:4px 10px}.detail-top{display:grid;grid-template-columns:130px 1fr;gap:16px;margin:16px 0}.detail-poster{height:175px;border-radius:13px;background:linear-gradient(145deg,#51456e,#252b3b);display:grid;place-items:center;text-align:center;padding:10px;font-weight:700}.section{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.section h4{margin:0 0 10px}.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.form-row{display:flex;flex-direction:column;gap:5px}.form-row label{font-size:12px;color:var(--muted)}textarea.field{min-height:90px;resize:vertical}.criteria{display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin:8px 0}.criteria input{width:100%}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.hint{font-size:12px;color:var(--muted);line-height:1.5}.toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#292d3a;border:1px solid var(--line);padding:10px 15px;border-radius:99px;display:none;z-index:30}
+.group-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;margin:8px 0}.group-row b{display:block}.group-row small{color:var(--muted)}
+@media(max-width:600px){header{padding:16px 15px 8px;flex-wrap:wrap}.logo{flex:none}main{padding:8px 15px 100px}.hero h2{font-size:23px}.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.poster{height:145px}.header-actions button{padding:8px 10px}.detail-top{grid-template-columns:100px 1fr}.detail-poster{height:145px}.form-grid{grid-template-columns:1fr}}
+@media(min-width:430px) and (max-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.poster{height:145px}.card-body{padding:9px}.card-title{font-size:13px}.meta{font-size:11px}}
+.poster img,.detail-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.poster.has-cover span,.detail-poster.has-cover span{visibility:hidden}.poster .star{z-index:2}.detail-poster{position:relative;overflow:hidden}
+.tagcat{border-top:1px solid var(--line);padding:8px 0}.tagcat summary{cursor:pointer;font-weight:600}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tagbox label{display:inline-flex;gap:5px;align-items:center;font-size:12px;background:#7766c21a;border:1px solid #7766c24d;border-radius:99px;padding:5px 9px;cursor:pointer}.tagbox input{margin:0}
+.card-title-row{display:flex;align-items:center;gap:4px}.card-title-row .card-title{flex:1;min-width:0}.copybtn{flex:none;border:0;background:transparent;color:var(--muted);padding:2px 5px;font-size:15px;border-radius:8px;line-height:1}.copybtn:hover{color:var(--accent)}.syn{font-size:12px;color:var(--muted);margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.synfull{margin:0;white-space:pre-wrap;line-height:1.55}.modal h3 .copybtn{vertical-align:middle;font-size:17px}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">✦</div><div><h1>Series Library</h1><div class="sub">личная медиатека · прототип 0.1</div></div></div>
+ <div class="header-actions"><button class="small" id="fsBtn">📁 Подключить папку</button><span class="sub" id="fsStatus"></span><button class="small" id="importBtn">＋ Выбрать исходный JSON</button><button class="small ghost" id="exportBtn">Скачать рабочую копию после изменений</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div>
+</header>
+<main>
+ <section class="hero"><h2 id="pageTitle">Твоя коллекция</h2><p id="pageSubtitle">Все видео в одном месте — оценки, статусы и собственные группы.</p></section>
+ <div class="stats">
+  <div class="stat"><b id="countAll">0</b><span>в каталоге</span></div>
+  <div class="stat"><b id="countWatched">0</b><span>просмотрено</span></div>
+  <div class="stat"><b id="countWatching">0</b><span>смотрю</span></div>
+  <div class="stat"><b id="avgScore">—</b><span>средняя оценка</span></div>
+ </div>
+ <div class="toolbar" id="toolbar"><input class="field search" id="search" placeholder="Поиск по названию, папке, тегу…"><select class="field" id="sort"><option value="name">По названию</option><option value="score">По оценке</option><option value="recent">Сначала новые</option><option value="duration">По длительности</option></select><button id="newGroup" class="small">＋ Группа</button><button id="coversBtn" class="small">🖼 Обложки</button><button id="tagsBtn" class="small">🏷 Теги</button><input id="coversInput" type="file" multiple hidden><input id="oneCoverInput" type="file" hidden></div>
+ <div class="tabs" id="tabs"></div>
+ <div id="content"></div>
+</main>
+<nav><button class="active" data-page="catalog">▦<br>Каталог</button><button data-page="favorites">★<br>Избранное</button><button data-page="groups">▤<br>Группы</button><button data-page="stats">◷<br>Статистика</button><button data-page="settings">⚙<br>Настройки</button></nav>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const statuses=[["planned","Хочу посмотреть"],["watching","Смотрю"],["watched","Просмотрено"],["paused","Отложено"],["dropped","Брошено"]];
+const demo=[
+ {key:"В 1 очередь/365 Days to Be Mine.mp4",original:"365-Days-to-Be-Mine.mp4",from:"В 1 очередь",sources:[],tags:["романтика"],starred:true,size_mb:311.2,duration:"01:20:20",duration_sec:4820,width:720,height:1280,orientation:"vertical",subs:false},
+ {key:"Download/After the Rain.mp4",original:"After-the-Rain.mp4",from:"Download",sources:["@telegram"],tags:["драма"],size_mb:520,duration:"01:42:00",duration_sec:6120,width:1920,height:1080,orientation:"horizontal",subs:true},
+ {key:"Telegram/Blue Summer.mkv",original:"Blue-Summer.mkv",from:"Telegram",sources:[],tags:["романтика","лето"],size_mb:880,duration:"00:48:30",duration_sec:2910,width:1080,height:1920,orientation:"vertical",subs:true},
+ {key:"Seal/Crimson Letters.mp4",original:"Crimson-Letters.mp4",from:"Seal",sources:["@seal"],tags:["триллер"],size_mb:430,duration:"01:31:00",duration_sec:5460,width:1920,height:1080,orientation:"horizontal",subs:false},
+ {key:"В 1 очередь/Hidden Garden.mp4",original:"Hidden-Garden.mp4",from:"В 1 очередь",sources:[],tags:["драма"],starred:true,size_mb:290,duration:"01:10:00",duration_sec:4200,width:720,height:1280,orientation:"vertical",subs:false},
+ {key:"Download/Last Promise.mp4",original:"Last-Promise.mp4",from:"Download",sources:[],tags:["романтика"],size_mb:610,duration:"01:55:00",duration_sec:6900,width:1920,height:1080,orientation:"horizontal",subs:true}
+];
+const TAG_CATS=[["genres", "Жанры и сеттинг", ["Романтика", "Драма", "Комедия", "Романтическая комедия", "Мелодрама", "Триллер", "Психологический триллер", "Детектив", "Криминал", "Экшен", "Приключения", "Фэнтези", "Тёмное фэнтези", "Мистика", "Ужасы", "Научная фантастика", "Исторический", "Современность", "Повседневность", "Спорт", "Музыка / шоу-бизнес", "Школьная жизнь", "Университет", "Офисная романтика", "Военная тематика", "Постапокалипсис"]], ["creatures", "Сверхъестественное и существа", ["Вампиры", "Оборотни", "Демоны", "Ангелы", "Ведьмы / магия", "Призраки", "Духи", "Боги", "Полубоги", "Монстры", "Драконы", "Русалки / морские существа", "Феи", "Охотники на нечисть", "Одержимость", "Проклятие", "Реинкарнация", "Сверхспособности", "Паранормальные явления", "Магический мир"]], ["tropes", "Тропы отношений", ["От врагов к возлюбленным", "От друзей к возлюбленным", "От незнакомцев к возлюбленным", "От соперников к возлюбленным", "От ненависти к любви", "Запретная любовь", "Тайные отношения", "Любовь с первого взгляда", "Второй шанс в любви", "Воссоединение бывших", "Невзаимная любовь", "Любовный треугольник", "Сложный любовный многоугольник", "Фиктивные отношения", "Фиктивный брак", "Брак по расчёту", "Родственные души (Soulmates)", "Истинные", "Разница в социальном статусе"]], ["dynamics", "Динамика отношений", ["Оба сильные характером", "Один холодный, другой эмоциональный", "Один грубый, другой нежный", "Сдержанный и настойчивый", "Заботливый партнёр", "Защитник и защищаемый", "Собственничество", "Одержимая любовь", "Зависимые отношения", "Токсичные отношения", "Манипуляции", "Недоверие", "Соперничество", "Постоянные ссоры", "Подколы и флирт", "Ревность", "Гиперопека", "Преданность", "Безусловная любовь"]], ["types", "Типажи персонажей", ["Плохой парень", "Зелёный флаг", "Красный флаг", "Морально неоднозначный герой", "Антигерой", "Злодей в роли главного героя", "Холодный и недоступный", "Грубый снаружи, нежный внутри", "Солнечный персонаж", "Тихоня", "Харизматичный лидер", "Наследник богатой семьи", "Миллиардер", "Принц", "Король", "Преступник", "Мафия", "Телохранитель", "Воин", "Убийца", "Врач", "Учитель", "Студент", "Начальник", "Подчинённый"]], ["plot", "Сюжетные элементы и повороты", ["Измена", "Предательство", "Месть", "Тайна прошлого", "Скрытая личность", "Двойная жизнь", "Потеря памяти", "Восстановление памяти", "Путешествие во времени", "Попадание в другой мир", "Перерождение в прошлом", "Петля времени", "Альтернативная реальность", "Секретное прошлое", "Семейные тайны", "Запутанное прошлое", "Ложь и обман", "Шантаж", "Похищение", "Спасение любимого", "Жертвенность", "Борьба за власть", "Борьба за наследство", "Семейный конфликт", "Кровная месть", "Смерть близкого", "Неожиданный поворот"]], ["family", "Семья и социальные связи", ["Приёмная семья", "Приёмный отец", "Сводные братья", "Сложные отношения с родителями", "Богатая семья", "Королевская семья", "Дружба с детства", "Социальное неравенство"]], ["bl", "Особые тропы BL", ["Omegaverse", "Mpreg (мужская беременность)", "Soulmate AU", "Enemies with benefits", "Вынужденная близость", "Hurt / Comfort", "Ангст", "Флафф", "Семейная жизнь", "Second chance", "Разница в возрасте", "Альфа/энигма", "Альфа/альфа"]], ["mood", "Атмосфера и тон", ["Милый", "Нежный", "Романтичный", "Забавный", "Лёгкий", "Уютный", "Трогательный", "Душераздирающий", "Стекло", "Мрачный", "Мрачный романтизм", "Напряжённый", "Тревожный", "Мистический", "Эротичный", "Страстный", "Жестокий", "Драматичный", "Токсичный", "Психологически тяжёлый", "Эмоциональные качели"]], ["ending", "Концовка", ["Хэппи-энд (HE)", "Открытый финал", "Неоднозначный финал", "Грустный финал", "Трагический финал", "Один из героев погибает", "Оба героя погибают", "Клиффхэнгер", "Неожиданный финал", "Незавершённая история", "Горько-сладкий финал (Bittersweet)"]], ["format", "Формат", ["Вертикальный формат", "Горизонтальный формат"]], ["romance", "Романтика и близость", ["Невинная романтика", "Поцелуи", "Страстные поцелуи", "Сексуальное напряжение", "Лёгкая чувственность", "Высокая чувственность", "Романтика без откровенных сцен", "Интимная близость за кадром", "Без интимных сцен", "Откровенные сцены", "Эротические сцены", "Много эротики", "Преимущественно эротический контент"]], ["content", "Особенности содержания", ["BDSM", "Лёгкий BDSM", "Жёсткий BDSM", "Доминирование / подчинение", "Бондаж", "Фетиши", "Ролевые игры", "Насилие", "Кровь и жестокость", "Психологическое насилие", "Принуждение", "Сексуальное насилие", "Тяжёлые темы"]]];
+function copyText(t){
+  const ok=()=>showToast("Название скопировано");
+  const old=()=>{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){showToast("Не удалось скопировать")}a.remove()};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,old);else old();
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".copybtn");if(!b)return;e.stopPropagation();e.preventDefault();copyText(b.dataset.t)},true);
+function copyBtn(t){return `<button type="button" class="copybtn" data-t="${escapeHtml(t)}" title="Скопировать название" aria-label="Скопировать название">⧉</button>`}
+function synopsisOf(r){return typeof r.synopsis==="string"?r.synopsis.trim():""}
+const TAG_MAX=4;
+let tagFilter=new Set();
+function cloneTags(t){const o={};if(t&&typeof t==="object"&&!Array.isArray(t))for(const [k,v] of Object.entries(t))if(Array.isArray(v)&&v.length)o[k]=v.slice();return o}
+function flatTags(r){const t=dataFor(r).tags||{};return Object.values(t).flat()}
+function tagMatch(r){if(!tagFilter.size)return true;const f=flatTags(r);return [...tagFilter].every(x=>f.includes(x))}
+function tagBoxes(sel){return TAG_CATS.map(([id,name,items])=>{const cur=(sel&&sel[id])||[];return `<details class="tagcat"${cur.length?" open":""}><summary>${escapeHtml(name)}${cur.length?` <b>(${cur.length})</b>`:""}</summary><div class="tagbox">${items.map(t=>`<label><input type="checkbox" class="tagcb" data-cat="${id}" value="${escapeHtml(t)}"${cur.includes(t)?" checked":""}> ${escapeHtml(t)}</label>`).join("")}</div></details>`}).join("")}
+function readTagBoxes(root){const o={};root.querySelectorAll(".tagcb:checked").forEach(c=>{(o[c.dataset.cat]=o[c.dataset.cat]||[]).push(c.value)});return o}
+function bindTagLimit(root,limit){root.querySelectorAll(".tagcb").forEach(c=>c.onchange=()=>{const cat=c.dataset.cat,n=root.querySelectorAll('.tagcb[data-cat="'+cat+'"]:checked').length;if(limit&&c.checked&&n>TAG_MAX){c.checked=false;showToast("В одной категории не больше "+TAG_MAX+" тегов");return}const sm=c.closest("details").querySelector("summary");sm.innerHTML=sm.textContent.replace(/\s*\(\d+\)$/,"")+(n?" <b>("+n+")</b>":"")})}
+function openTagFilter(){
+  const sel={};tagFilter.forEach(t=>{const c=TAG_CATS.find(x=>x[2].includes(t));if(c)(sel[c[0]]=sel[c[0]]||[]).push(t)});
+  openModal(`<div class="modal-head"><h3>Фильтр по тегам</h3><button class="close" id="closeModal">×</button></div><p class="hint">Показываются сериалы, у которых есть ВСЕ выбранные теги.</p>${tagBoxes(sel)}<div class="actions"><button class="primary" id="applyTags">Применить</button><button id="clearTags">Сбросить</button></div>`);
+  $("closeModal").onclick=closeModal;bindTagLimit($("modal"),false);
+  $("applyTags").onclick=()=>{tagFilter=new Set(Object.values(readTagBoxes($("modal"))).flat());closeModal();updTagBtn();render()};
+  $("clearTags").onclick=()=>{tagFilter=new Set();closeModal();updTagBtn();render()};
+}
+function updTagBtn(){$("tagsBtn").textContent="🏷 Теги"+(tagFilter.size?" ("+tagFilter.size+")":"")}
+let records=[], userData={}, groups=[], currentTab="all", page="catalog", selectedGroup=null, imported=false, workingFilename="источники_рабочая_копия.json";
+const $=id=>document.getElementById(id);
+function keyOf(r){return r.key||r.__key||r.file||r.original||"unknown"}
+function titleOf(r){
+  const name=r.name&&String(r.name).trim();
+  if(name)return name;
+  let t=String(r.file||r.original||keyOf(r).split("/").pop()||"Без названия").replace(/\.(mp4|mkv|avi|mov|webm|m4v|3gp|ts|flv|wmv|mpg|mpeg)$/i,"");
+  if(!/\s/.test(t))t=t.replace(/[-_]+/g," ");
+  return t.replace(/;/g,":").replace(/\s+/g," ").trim()||"Без названия";
+}
+function dataFor(r){
+  const k=keyOf(r);
+  if(userData[k]) return userData[k];
+  const rating=r.rating&&typeof r.rating==="object"?r.rating:{};
+  const rc=rating.criteria||{};
+  const status= r.status || (r.watched?"watched":"planned");
+  const d={
+    status,
+    score: rating.manual ? (rating.overall??null) : null,
+    criteria:{
+      "Качество ИИ":rc.ai_quality??null,
+      "Сюжет":rc.story??null,
+      "Визуал":rc.visuals??null,
+      "Персонажи":rc.characters??null
+    },
+    review:r.review||"",
+    spoiler:!!r.review_spoiler,
+    group:r.group_id||null,
+    tags:cloneTags(r.app_tags)
+  };
+  userData[k]=d;
+  return d;
+}
+function scoreFor(r){let d=dataFor(r);if(d.score!==null&&d.score!==undefined)return Number(d.score);let a=Object.values(d.criteria||{}).map(Number).filter(x=>x>=1&&x<=10);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
+function showToast(t){let x=$("toast");x.textContent=t;x.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>x.style.display="none",2300)}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function statusLabel(v){return (statuses.find(x=>x[0]===v)||statuses[0])[1]}
+function renderStats(){let vals=records.map(r=>scoreFor(r)).filter(x=>x!==null);$("countAll").textContent=records.length;$("countWatched").textContent=records.filter(r=>dataFor(r).status==="watched").length;$("countWatching").textContent=records.filter(r=>dataFor(r).status==="watching").length;$("avgScore").textContent=vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1):"—"}
+function renderTabs(){let items=[["all","Все"],...(page==="favorites"?[]:[["favorites","★ Избранное"]]),...statuses.map(s=>[s[0],s[1]])];$("tabs").innerHTML=items.map(([v,l])=>`<button class="tab ${currentTab===v?"active":""}" data-tab="${v}">${l}</button>`).join("");$("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{currentTab=b.dataset.tab;render()})}
+// ===== Обложки =====
+const COVER_DIR="file:///storage/emulated/0/Служебное/обложки/";
+let covers={}; // имя файла без расширения -> уменьшенная картинка
+function normName(s){return String(s??"").toLowerCase().replace(/ё/g,"е").normalize("NFC").replace(/[^\p{L}\p{N}]+/gu,"")}
+function baseName(p){return String(p??"").split("/").pop()}
+function stem(p){return baseName(p).replace(/\.(jpe?g|png|webp|gif|bmp|avif|mp4|mkv|avi|mov|webm|wmv|flv|3gp)$/i,"")}
+function coverKeys(r){return [r.cover&&stem(r.cover),r.id,r.name,stem(keyOf(r))].map(normName).filter(Boolean)}
+function coverSrc(r){
+  const c=typeof r.cover==="string"?r.cover.trim():"";
+  if(/^(https?:|data:image\/)/i.test(c))return c;
+  for(const k of coverKeys(r))if(covers[k])return covers[k];
+  if(!c)return r.id?COVER_DIR+encodeURIComponent(r.id)+".jpg":""; // файл назван по id
+  if(/^file:/i.test(c))return c;
+  return COVER_DIR+encodeURIComponent(baseName(c));
+}
+function coverImg(r){const src=coverSrc(r);const saved=r.cover?" data-saved=\"1\"":"";return src?`<img${saved} src="${escapeHtml(src)}" alt="" onload="this.parentNode.classList.add('has-cover')" onerror="nextCover(this)">`:""}
+// если файла id.jpg нет, пробуем другие расширения
+function nextCover(img){const m=img.src.startsWith(COVER_DIR)&&!img.dataset.saved&&img.src.match(/\.(jpg|jpeg|png)$/);if(!m)return img.remove();img.src=img.src.slice(0,-m[1].length)+{jpg:"jpeg",jpeg:"png",png:"webp"}[m[1]]}
+function coverDB(){return new Promise((ok,bad)=>{const q=indexedDB.open("sl_covers",1);q.onupgradeneeded=()=>q.result.createObjectStore("img");q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
+async function saveCovers(items){const db=await coverDB();await new Promise((ok,bad)=>{const t=db.transaction("img","readwrite");items.forEach(([k,v])=>t.objectStore("img").put(v,k));t.oncomplete=ok;t.onerror=t.onabort=()=>bad(t.error)});db.close()}
+async function loadCovers(){try{const db=await coverDB();await new Promise((ok,bad)=>{const q=db.transaction("img").objectStore("img").openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok();covers[c.key]=c.value;c.continue()};q.onerror=()=>bad(q.error)});db.close();render()}catch(e){}}
+function shrink(file){return new Promise((ok,bad)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));const x=c.getContext("2d");x.fillStyle="#191c26";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL("image/jpeg",.85))};img.onerror=()=>{URL.revokeObjectURL(url);bad(Error("не картинка"))};img.src=url})}
+async function readImages(files){
+  const done=[],failed=[];
+  for(const f of files){try{const data=await shrink(f);covers[normName(stem(f.name))]=data;done.push([normName(stem(f.name)),data,f.name])}catch(e){failed.push(f.name)}}
+  let stored=true;try{await saveCovers(done.map(x=>[x[0],x[1]]))}catch(e){stored=false}
+  return {done,failed,stored};
+}
+async function importCovers(files){
+  showToast("Загружаю обложки…");
+  const {done,failed,stored}=await readImages(files);
+  const used=new Set();let count=0;
+  records.forEach(r=>{
+    const keys=coverKeys(r),hit=keys.map(k=>done.find(x=>x[0]===k)).find(Boolean);
+    if(!hit)return;
+    used.add(hit[2]);count++;
+    if(!r.cover)r.cover="обложки/"+hit[2]; // заполненное поле не затираем
+  });
+  persist();render();
+  const lost=done.map(x=>x[2]).filter(n=>!used.has(n));
+  const list=a=>a.map(escapeHtml).join("<br>");
+  openModal(`<div class="modal-head"><h3>Обложки</h3><button class="close" id="closeModal">×</button></div><p>Загружено картинок: ${done.length}<br>Видео с обложкой из них: ${count}</p>${lost.length?`<p class="hint"><b>Не нашлось видео с таким названием:</b><br>${list(lost)}<br>Назови файл как видео или выбери обложку в карточке видео.</p>`:""}${failed.length?`<p class="hint"><b>Не открылись:</b><br>${list(failed)}</p>`:""}${stored?"":'<p class="hint">Браузер не смог запомнить картинки: после закрытия страницы выбери их снова.</p>'}`);
+  $("closeModal").onclick=closeModal;
+}
+async function setCover(r,file){
+  const {done,stored}=await readImages([file]);
+  if(!done.length)return showToast("Это не картинка");
+  r.cover="обложки/"+file.name;persist();render();
+  const box=document.querySelector(".detail-poster");
+  if(box){box.classList.remove("has-cover");box.innerHTML=`<span>${escapeHtml(titleOf(r))}</span>${coverImg(r)}`}
+  showToast(stored?"Обложка добавлена":"Обложка показана, но браузер не смог её запомнить");
+}
+function renderCards(list){if(!list.length)return `<div class="empty">Ничего не найдено.<br><span class="hint">Импортируй свой JSON или измени фильтры.</span></div>`;return `<div class="grid">${list.map(r=>{let d=dataFor(r),s=scoreFor(r),title=titleOf(r),group=groups.find(g=>g.id===d.group);return `<article class="card" data-key="${escapeHtml(keyOf(r))}"><div class="poster"><span>${escapeHtml(title)}</span>${coverImg(r)}${r.starred?'<i class="star">★</i>':""}</div><div class="card-body"><div class="card-title-row"><div class="card-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>${copyBtn(title)}</div>${synopsisOf(r)?`<div class="syn">${escapeHtml(synopsisOf(r))}</div>`:""}<div class="meta">${escapeHtml(r.from||"")} · ${escapeHtml(r.duration||"—")}</div><div class="chips">${d.status!=="none"?`<span class="chip">${escapeHtml(statusLabel(d.status))}</span>`:""}${s!==null?`<span class="chip score">★ ${s.toFixed(1)}</span>`:""}${group?`<span class="chip">${escapeHtml(group.name)}</span>`:""}</div></div></article>`}).join("")}</div>`}
+function render(){renderStats();renderTabs();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));let content=$("content");if(page==="catalog"||page==="favorites"){let q=$("search").value.toLowerCase(),sort=$("sort").value;let list=records.filter(r=>{let d=dataFor(r),hay=[titleOf(r),r.from,r.original,(r.tags||[]).join(" "), (r.sources||[]).join(" "),flatTags(r).join(" ")].join(" ").toLowerCase();return (!q||hay.includes(q))&&(page!=="favorites"||r.starred)&&tagMatch(r)&&(currentTab==="all"||(currentTab==="favorites"?r.starred:d.status===currentTab))});list.sort((a,b)=>sort==="score"?(scoreFor(b)||0)-(scoreFor(a)||0):sort==="duration"?(b.duration_sec||0)-(a.duration_sec||0):sort==="recent"?String(b.added||"").localeCompare(String(a.added||""))||titleOf(a).localeCompare(titleOf(b),"ru"):titleOf(a).localeCompare(titleOf(b),"ru"));content.innerHTML=renderCards(list);content.querySelectorAll(".card").forEach(c=>c.onclick=()=>openDetail(c.dataset.key));$("toolbar").style.display="flex";$("tabs").style.display="flex"}
+else if(page==="groups"){ $("toolbar").style.display="none";$("tabs").style.display="none";content.innerHTML=`<div class="actions"><button class="primary" id="createGroup">＋ Создать группу</button></div>${groups.length?groups.map(g=>`<div class="group-row"><div><b>${escapeHtml(g.name)}</b><small>${records.filter(r=>dataFor(r).group===g.id).length} видео</small></div><div><button class="small" data-open-group="${g.id}">Открыть</button><button class="small" data-edit-group="${g.id}">⋯</button></div></div>`).join(""):'<div class="empty">Пока нет групп. Создай, например, сериал, сезон или франшизу.</div>'}`;$("createGroup").onclick=createGroup;content.querySelectorAll("[data-open-group]").forEach(b=>b.onclick=()=>openGroup(b.dataset.openGroup));content.querySelectorAll("[data-edit-group]").forEach(b=>b.onclick=()=>editGroup(b.dataset.editGroup))}
+else if(page==="stats"){$("toolbar").style.display="none";$("tabs").style.display="none";let count={};statuses.forEach(s=>count[s[0]]=records.filter(r=>dataFor(r).status===s[0]).length);let vals=records.map(scoreFor).filter(x=>x!==null);content.innerHTML=`<div class="stats">${statuses.slice(1).map(s=>`<div class="stat"><b>${count[s[0]]}</b><span>${s[1]}</span></div>`).join("")}</div><div class="stat"><b>${vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2):"—"}</b><span>Средняя оценка по оценённым видео</span></div><p class="hint">Статистика обновляется автоматически при изменении статусов и оценок.</p>`}
+else{$("toolbar").style.display="none";$("tabs").style.display="none";content.innerHTML=`<div class="stat"><b>Импорт каталога</b><p class="hint">Выбери исходный JSON. Приложение создаёт одну отдельную рабочую копию с новыми полями. Исходный файл остаётся нетронутым.</p><button class="primary" id="settingsImport">Выбрать JSON</button></div><div class="stat"><b>Работа с JSON</b><p class="hint">После выбора исходного файла приложение автоматически скачивает одну рабочую копию. Последующие изменения попадут в неё, когда нажмёшь кнопку скачивания. Исходный файл не перезаписывается.</p><button id="backupBtn">Скачать обновлённый JSON</button></div><div class="stat"><b>Сброс демо-данных</b><p class="hint">Вернуть демонстрационный каталог и очистить пользовательские изменения прототипа.</p><button id="resetBtn">Сбросить прототип</button></div>`;$("settingsImport").onclick=()=>$("fileInput").click();$("backupBtn").onclick=exportData;$("resetBtn").onclick=resetDemo}}
+function openModal(html){$("modal").innerHTML=html;$("overlay").classList.add("show")}
+function closeModal(){$("overlay").classList.remove("show")}
+$("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))closeModal()});
+function openDetail(key){
+  let r=records.find(x=>keyOf(x)===key);if(!r)return;
+  let d=dataFor(r),s=scoreFor(r),title=titleOf(r);
+  let criteria=["Качество ИИ","Сюжет","Визуал","Персонажи"];
+  openModal(`<div class="modal-head"><div><div class="sub">КАРТОЧКА ВИДЕО</div><h3>${escapeHtml(title)} ${copyBtn(title)}</h3></div><button class="close" id="closeModal">×</button></div>
+  <div class="detail-top"><div class="detail-poster"><span>${escapeHtml(title)}</span>${coverImg(r)}</div><div><div class="score" style="font-size:24px">${s===null?"—":s.toFixed(1)+"/10"}</div><div class="meta">${escapeHtml(r.from||"Источник не указан")}</div><p class="hint">${escapeHtml(r.duration||"Длительность неизвестна")} · ${escapeHtml(r.width||"?")}×${escapeHtml(r.height||"?")} · ${escapeHtml(r.orientation||"ориентация неизвестна")}<br>${r.subs?"Субтитры: да":"Субтитры: нет"} · ${r.size_mb??"?"} МБ</p><div class="chips">${(r.tags||[]).map(t=>`<span class="chip">${escapeHtml(t)}</span>`).join("")}</div></div></div>
+  ${synopsisOf(r)?`<div class="section"><h4>Синопсис</h4><p class="synfull">${escapeHtml(synopsisOf(r))}</p></div>`:""}
+  <div class="section"><h4>Статус просмотра</h4><select class="field" id="detailStatus" style="width:100%">${statuses.map(x=>`<option value="${x[0]}" ${d.status===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select></div>
+  <div class="section"><h4>Оценки по критериям</h4>${criteria.map(c=>`<div class="criteria"><span>${c}</span><input class="field criterion" data-criterion="${c}" type="number" min="1" max="10" step="1" placeholder="—" value="${d.criteria[c]??""}"></div>`).join("")}
+  <div class="form-row" style="margin-top:12px"><label>Итоговая оценка (можно задать вручную)</label><input class="field" id="overallScore" type="number" min="1" max="10" step=".1" placeholder="Автоматически" value="${d.score??""}"></div><p class="hint">Если итог не задан вручную, он считается как среднее заполненных критериев. Качество ИИ включает озвучку, монтаж и динамику.</p></div>
+  <div class="section"><h4>Личная рецензия</h4><textarea class="field" id="review" placeholder="Твои впечатления…">${escapeHtml(d.review||"")}</textarea><label style="display:flex;gap:8px;align-items:center;margin-top:9px"><input id="spoiler" type="checkbox" ${d.spoiler?"checked":""}> В рецензии есть спойлеры</label></div>
+  <div class="section"><h4>Теги <span class="hint">(в каждой категории до 4)</span></h4>${tagBoxes(d.tags)}</div>
+  <div class="section"><h4>Группа</h4><select class="field" id="detailGroup" style="width:100%"><option value="">Без группы</option>${groups.map(g=>`<option value="${g.id}" ${d.group===g.id?"selected":""}>${escapeHtml(g.name)}</option>`).join("")}</select></div>
+  <div class="section"><div class="hint">ID: ${escapeHtml(r.id||"—")}<br>Ключ JSON: ${escapeHtml(key)}<br>Исходное имя: ${escapeHtml(r.original||"—")}</div></div>
+  <div class="actions"><button class="primary" id="saveDetail">Сохранить изменения</button><button id="toggleFavorite">${r.starred?"★ Убрать из избранного":"☆ В избранное"}</button><button id="pickCover">🖼 Выбрать обложку</button></div>`);
+  $("pickCover").onclick=()=>{$("oneCoverInput").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)setCover(r,f)};$("oneCoverInput").click()};
+  $("closeModal").onclick=closeModal;
+  $("toggleFavorite").onclick=()=>{r.starred=!r.starred;markDirty(r);persist();render();$("toggleFavorite").textContent=r.starred?"★ Убрать из избранного":"☆ В избранное"};
+  bindTagLimit($("modal"),true);$("saveDetail").onclick=()=>{
+    d.status=$("detailStatus").value;d.criteria={};
+    document.querySelectorAll(".criterion").forEach(i=>{if(i.value!=="")d.criteria[i.dataset.criterion]=Number(i.value)});
+    d.score=$("overallScore").value===""?null:Number($("overallScore").value);
+    d.review=$("review").value;d.spoiler=$("spoiler").checked;d.group=$("detailGroup").value||null;d.tags=readTagBoxes($("modal"));markDirty(r);
+    persist();closeModal();render();showToast("Изменения записаны в каталог — скачай обновлённый JSON");
+  };
+}
+function createGroup(){openModal(`<div class="modal-head"><h3>Новая группа</h3><button class="close" id="closeModal">×</button></div><div class="form-row" style="margin-top:18px"><label>Название группы</label><input class="field" id="groupName" placeholder="Например, любимые сериалы"></div><div class="actions"><button class="primary" id="saveGroup">Создать</button></div>`);$("closeModal").onclick=closeModal;$("saveGroup").onclick=()=>{let n=$("groupName").value.trim();if(!n)return showToast("Введи название группы");groups.push({id:"g"+Date.now(),name:n});persist();closeModal();render();showToast("Группа создана")}}
+function editGroup(id){let g=groups.find(x=>x.id===id);if(!g)return;openModal(`<div class="modal-head"><h3>Настройки группы</h3><button class="close" id="closeModal">×</button></div><div class="form-row" style="margin-top:18px"><label>Название</label><input class="field" id="groupName" value="${escapeHtml(g.name)}"></div><div class="actions"><button class="primary" id="saveGroup">Сохранить</button><button id="deleteGroup">Удалить группу</button></div><p class="hint">Удаление группы не удаляет видео и их оценки.</p>`);$("closeModal").onclick=closeModal;$("saveGroup").onclick=()=>{g.name=$("groupName").value.trim()||g.name;records.forEach(r=>{if(dataFor(r).group===id)markDirty(r)});persist();closeModal();render()};$("deleteGroup").onclick=()=>{records.forEach(r=>{if(dataFor(r).group===id){dataFor(r).group=null;markDirty(r)}});groups=groups.filter(x=>x.id!==id);persist();closeModal();render()}}
+function openGroup(id){let g=groups.find(x=>x.id===id);if(!g)return;let members=records.filter(r=>dataFor(r).group===id);openModal(`<div class="modal-head"><div><div class="sub">ГРУППА</div><h3>${escapeHtml(g.name)}</h3></div><button class="close" id="closeModal">×</button></div><p class="hint">${members.length} видео в группе. Добавляй их через карточку каждого видео.</p>${members.length?renderCards(members):'<div class="empty">В группе пока нет видео.</div>'}<div class="actions"><button id="editGroupBtn">Изменить группу</button></div>`);$("closeModal").onclick=closeModal;$("editGroupBtn").onclick=()=>editGroup(id);$("modal").querySelectorAll(".card").forEach(c=>c.onclick=()=>{closeModal();openDetail(c.dataset.key)})}
+function persist(){
+  try{
+    records.forEach(r=>{
+      const d=dataFor(r);
+      r.status=d.status||"planned";
+      const names={"Качество ИИ":"ai_quality","Сюжет":"story","Визуал":"visuals","Персонажи":"characters"};
+      const criteria={ai_quality:null,story:null,visuals:null,characters:null};
+      Object.entries(names).forEach(([label,key])=>{if(d.criteria[label]!==undefined&&d.criteria[label]!==null&&d.criteria[label]!=="")criteria[key]=Number(d.criteria[label])});
+      const manual=d.score!==null&&d.score!==undefined&&d.score!=="";
+      const populated=Object.values(criteria).filter(v=>v!==null);
+      const automatic=populated.length?Number((populated.reduce((a,b)=>a+b,0)/populated.length).toFixed(2)):null;
+      const old=r.rating&&typeof r.rating==="object"?r.rating:{};
+      r.rating={...old,overall:manual?Number(d.score):automatic,manual,criteria:{...old.criteria,...criteria}};
+      r.review=d.review||"";
+      r.review_spoiler=!!d.spoiler;
+      r.group_id=d.group||null;
+      if(d.tags===undefined)d.tags=cloneTags(r.app_tags);
+      r.app_tags=cloneTags(d.tags);
+      const group=groups.find(g=>g.id===d.group);
+      r.group_name=group?group.name:null;
+    });
+    localStorage.setItem("sl_records_v3",JSON.stringify(records.map(r=>{let x={...r};delete x.key;return [keyOf(r),x]})));
+    localStorage.setItem("sl_user_v3",JSON.stringify(userData));
+    localStorage.setItem("sl_groups_v3",JSON.stringify(groups));
+    localStorage.setItem("sl_starred_v3",JSON.stringify(records.map(r=>[keyOf(r),!!r.starred])));
+    scheduleSave();
+  }catch(e){showToast("Не удалось сохранить локальные изменения: "+e.message)}
+}
+function loadSaved(){
+  try{
+    const saved=JSON.parse(localStorage.getItem("sl_records_v3")||"null");
+    if(saved&&saved.length){
+      records=saved.map(([k,v])=>({...v,key:k}));
+      imported=true;
+    }
+    userData=JSON.parse(localStorage.getItem("sl_user_v3")||"{}");
+    groups=JSON.parse(localStorage.getItem("sl_groups_v3")||"[]");
+    if(!groups.length){
+      const seen=new Map();
+      records.forEach(r=>{if(r.group_id&&r.group_name)seen.set(r.group_id,r.group_name)});
+      groups=[...seen].map(([id,name])=>({id,name}));
+    }
+    let stars=JSON.parse(localStorage.getItem("sl_starred_v3")||"[]");
+    stars.forEach(([k,v])=>{let r=records.find(x=>keyOf(x)===k);if(r)r.starred=v});
+    records.forEach(r=>{if(!userData[keyOf(r)])dataFor(r)});
+  }catch(e){userData={};groups=[]}
+}
+function exportData(){
+  persist();
+  const out={};
+  records.forEach(r=>{
+    const row={...r};delete row.key;delete row.__key;
+    out[keyOf(r)]=row;
+  });
+  const blob=new Blob([JSON.stringify(out,null,2)+"\n"],{type:"application/json;charset=utf-8"});
+  download(blob,workingFilename);
+  showToast("Рабочая копия JSON скачана. Исходник не изменён.");
+}
+function download(blob,name){let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function importJSON(file){const reader=new FileReader();reader.onload=()=>applyImport(reader.result,file.name,false);reader.readAsText(file)}
+function applyImport(text,fname,silent){
+  {
+    try{
+      const obj=JSON.parse(text);
+      if(!obj||typeof obj!=="object"||Array.isArray(obj))throw Error("Ожидался JSON-объект, как в твоём источнике");
+      const entries=Object.entries(obj);
+      if(!entries.length)throw Error("В JSON нет записей");
+      // Preserve every original top-level key and every existing field.
+      records=entries.map(([k,v])=>{
+        if(!v||typeof v!=="object"||Array.isArray(v))throw Error("Некорректная запись: "+k);
+        const r={...v,key:k};
+        if(!r.rating||typeof r.rating!=="object")r.rating={overall:null,manual:false,criteria:{}};
+        if(!r.rating.criteria||typeof r.rating.criteria!=="object")r.rating.criteria={};
+        for(const c of ["ai_quality","story","visuals","characters"]){
+          if(!(c in r.rating.criteria))r.rating.criteria[c]=null;
+        }
+        if(!("overall" in r.rating))r.rating.overall=null;
+        if(!("manual" in r.rating))r.rating.manual=r.rating.overall!==null&&Object.values(r.rating.criteria).every(v=>v===null);
+        if(!r.status)r.status=r.watched?"watched":"planned";
+        if(!("review_spoiler" in r))r.review_spoiler=false;
+        if(!("group_id" in r))r.group_id=null;
+        return r;
+      });
+      userData={};
+      // Groups known to this browser are kept (empty ones are not stored in the JSON); names from the file win.
+      records.forEach(r=>{
+        dataFor(r);
+        if(r.group_id&&r.group_name){const g=groups.find(x=>x.id===r.group_id);if(g)g.name=r.group_name;else groups.push({id:r.group_id,name:r.group_name})}
+      });
+      imported=true;
+      // Write the schema-extended copy as a single downloaded file. The selected source is never modified.
+      workingFilename=(fname.replace(/\.json$/i,"")||"источники")+"_рабочая_копия.json";
+      persist();
+      if(!silent)exportData();
+      render();
+      showToast("Загружено "+records.length+" записей. Создана одна рабочая копия.");
+    }catch(e){alert("Не удалось обработать JSON: "+e.message)}
+  }
+}
+function resetDemo(){if(!confirm("Сбросить оценки, статусы и группы прототипа?"))return;["sl_user_v3","sl_groups_v3","sl_starred_v3","sl_records_v3"].forEach(k=>localStorage.removeItem(k));userData={};groups=[];records=demo.map(x=>({...x}));render();showToast("Демо восстановлено")}
+$("importBtn").onclick=()=>$("fileInput").click();$("fileInput").onchange=e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value=""};$("exportBtn").onclick=exportData;$("search").oninput=render;$("sort").onchange=render;$("newGroup").onclick=createGroup;document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{page=b.dataset.page;if(page==="catalog"||page==="favorites")currentTab="all";render()});
+$("tagsBtn").onclick=openTagFilter;$("coversBtn").onclick=()=>$("coversInput").click();$("coversInput").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)importCovers(f)};
+records=demo.map(x=>({...x}));loadSaved();render();
+// ===== Автосохранение в папку Служебное (только в Chrome) =====
+const APP_FIELDS=["status","rating","review","review_spoiler","group_id","group_name","starred","app_tags"];
+let fsDir=null,fsOn=false,fsLast=0,fsTimer=null,fsBusy=false,fsNeedPerm=false;const dirty=new Set();
+function idbOpen(){return new Promise((ok,bad)=>{const q=indexedDB.open("sl_fs",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
+async function idbSet(k,v){const d=await idbOpen();return new Promise((ok,bad)=>{const t=d.transaction("h","readwrite");t.objectStore("h").put(v,k);t.oncomplete=ok;t.onerror=()=>bad(t.error)})}
+async function idbGetH(k){const d=await idbOpen();return new Promise((ok,bad)=>{const q=d.transaction("h").objectStore("h").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
+function fsStatus(t){$("fsStatus").textContent=t}
+function clock(){return new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
+function markDirty(r){dirty.add(r.id||keyOf(r))}
+function scheduleSave(){if(!fsOn||!dirty.size||fsTimer)return;fsStatus("💾 есть несохранённое…");fsTimer=setTimeout(()=>{fsTimer=null;fsSave()},Math.max(0,fsLast+60000-Date.now()))}
+async function fsSave(){
+  if(!fsOn||fsBusy||!dirty.size)return;fsBusy=true;
+  try{
+    const fh=await fsDir.getFileHandle("источники.json");
+    const text=await (await fh.getFile()).text();
+    let fresh;try{fresh=JSON.parse(text);if(!fresh||typeof fresh!=="object"||Array.isArray(fresh))throw 0}catch(e){throw Error("файл источники.json не читается — запись отменена, файл не тронут")}
+    const byId=new Map();for(const [k,v] of Object.entries(fresh))if(v&&v.id)byId.set(v.id,k);
+    const done=[];
+    for(const r of records){
+      const id=r.id||keyOf(r);if(!dirty.has(id))continue;
+      const fk=(r.id&&byId.get(r.id))||(fresh[keyOf(r)]?keyOf(r):null);
+      if(!fk)continue;const tgt=fresh[fk];
+      for(const f of APP_FIELDS){
+        if(r[f]===undefined)continue;
+        if(f==="rating"){const old=tgt.rating&&typeof tgt.rating==="object"?tgt.rating:{};tgt.rating={...old,...JSON.parse(JSON.stringify(r.rating)),criteria:{...old.criteria,...r.rating.criteria}}}
+        else tgt[f]=JSON.parse(JSON.stringify(r[f]));
+      }
+      done.push(id);
+    }
+    if(done.length){
+      const bk=await fsDir.getFileHandle("источники.bak.json",{create:true});
+      let w=await bk.createWritable();await w.write(text);await w.close();
+      w=await fh.createWritable();await w.write(JSON.stringify(fresh,null,2)+"\n");await w.close();
+    }
+    done.forEach(id=>dirty.delete(id));
+    fsLast=Date.now();fsStatus("💾 сохранено "+clock()+(dirty.size?" (часть записей в файле не найдена)":""));
+  }catch(e){fsLast=Date.now();fsStatus("⚠ не сохранено: "+e.message);showToast("Не сохранено: "+e.message)}
+  finally{fsBusy=false;if(dirty.size&&fsOn)scheduleSave()}
+}
+async function fsLoad(){
+  if(dirty.size)await fsSave();
+  try{
+    const fh=await fsDir.getFileHandle("источники.json");
+    const text=await (await fh.getFile()).text();
+    applyImport(text,"источники.json",true);
+    fsOn=true;fsNeedPerm=false;dirty.clear();fsStatus("💾 подключено, "+records.length+" записей");$("fsBtn").textContent="🔄 Обновить из файла";
+  }catch(e){fsStatus("⚠ "+e.message);showToast("В папке нет читаемого источники.json")}
+}
+async function fsConnect(){
+  if(fsNeedPerm&&fsDir){try{if(await fsDir.requestPermission({mode:"readwrite"})==="granted"){await fsLoad();return}}catch(e){}}
+  if(fsOn){await fsLoad();showToast("Обновлено из файла");return}
+  try{
+    fsDir=await showDirectoryPicker({mode:"readwrite"});
+    if(imported&&confirm("Данные из файла заменят то, что сейчас показано в приложении. Сначала скачать копию текущих данных?\nОК — скачать копию, Отмена — не скачивать."))exportData();
+    try{await idbSet("dir",fsDir)}catch(e){}
+    await fsLoad();
+  }catch(e){if(e.name!=="AbortError")showToast("Не удалось подключить папку: "+e.name)}
+}
+async function fsRestore(){
+  try{const h=await idbGetH("dir");if(!h)return;fsDir=h;
+    const p=await h.queryPermission({mode:"readwrite"});
+    if(p==="granted")await fsLoad();else{fsNeedPerm=true;$("fsBtn").textContent="📁 Разрешить доступ к папке";fsStatus("нужно одно нажатие")}
+  }catch(e){}
+}
+$("fsBtn").onclick=fsConnect;
+if(!window.showDirectoryPicker){$("fsBtn").style.display="none";fsStatus("автосохранение: открой в Chrome")}else fsRestore();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&dirty.size)fsSave()});
+loadCovers();
+</script>
+</body></html>
