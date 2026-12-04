@@ -25,6 +25,9 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#141720ee;backdrop-filter:
 .poster img,.detail-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.poster.has-cover span,.detail-poster.has-cover span{visibility:hidden}.poster .star{z-index:2}.detail-poster{position:relative;overflow:hidden}
 .tagcat{border-top:1px solid var(--line);padding:8px 0}.tagcat summary{cursor:pointer;font-weight:600}.tagbox{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tagbox label{display:inline-flex;gap:5px;align-items:center;font-size:12px;background:#7766c21a;border:1px solid #7766c24d;border-radius:99px;padding:5px 9px;cursor:pointer}.tagbox input{margin:0}
 .card-title-row{display:flex;align-items:center;gap:4px}.card-title-row .card-title{flex:1;min-width:0}.copybtn{flex:none;border:0;background:transparent;color:var(--muted);padding:2px 5px;font-size:15px;border-radius:8px;line-height:1}.copybtn:hover{color:var(--accent)}.syn{font-size:12px;color:var(--muted);margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.synfull{margin:0;white-space:pre-wrap;line-height:1.55}.modal h3 .copybtn{vertical-align:middle;font-size:17px}
+.brand,.hero,#importBtn,#exportBtn,nav [data-page=stats],nav [data-page=settings],.stats .stat:nth-child(n+2){display:none!important}.stats{grid-template-columns:1fr!important}header{justify-content:flex-start}
+.poster img.blur,.detail-poster img.blur{filter:blur(14px) brightness(.55);transform:scale(1.2)}.poster.wide img:not(.blur),.detail-poster.wide img:not(.blur){object-fit:contain;z-index:1}
+.covgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.covgrid img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;cursor:pointer;border:1px solid var(--line);background:#222}.covgrid .hint,.covgrid p{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -40,15 +43,16 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#141720ee;backdrop-filter:
   <div class="stat"><b id="countWatching">0</b><span>смотрю</span></div>
   <div class="stat"><b id="avgScore">—</b><span>средняя оценка</span></div>
  </div>
- <div class="toolbar" id="toolbar"><input class="field search" id="search" placeholder="Поиск по названию, папке, тегу…"><select class="field" id="sort"><option value="name">По названию</option><option value="score">По оценке</option><option value="recent">Сначала новые</option><option value="duration">По длительности</option></select><button id="newGroup" class="small">＋ Группа</button><button id="coversBtn" class="small">🖼 Обложки</button><button id="tagsBtn" class="small">🏷 Теги</button><input id="coversInput" type="file" multiple hidden><input id="oneCoverInput" type="file" hidden></div>
+ <div class="toolbar" id="toolbar"><input class="field search" id="search" placeholder="Поиск по названию, папке, тегу…"><select class="field" id="sort"><option value="name">По названию</option><option value="score">По оценке</option><option value="recent">Сначала новые</option><option value="duration">По длительности</option></select><select class="field" id="srcFilter"></select><select class="field" id="covFilter"><option value="">Обложка: любая</option><option value="has">С обложкой</option><option value="none">Без обложки</option></select><button id="newSeries" class="small">＋ Сериал</button><button id="newGroup" class="small">＋ Группа</button><button id="coversBtn" class="small">🖼 Обложки</button><button id="tagsBtn" class="small">🏷 Теги</button><input id="coversInput" type="file" multiple hidden><input id="oneTrailerInput" type="file" accept="video/*" hidden><input id="oneCoverInput" type="file" hidden></div>
  <div class="tabs" id="tabs"></div>
  <div id="content"></div>
 </main>
-<nav><button class="active" data-page="catalog">▦<br>Каталог</button><button data-page="favorites">★<br>Избранное</button><button data-page="groups">▤<br>Группы</button><button data-page="stats">◷<br>Статистика</button><button data-page="settings">⚙<br>Настройки</button></nav>
+<nav><button class="active" data-page="catalog">▦<br>Каталог</button><button data-page="favorites">★<br>Избранное</button><button data-page="groups">▤<br>Группы</button><button data-page="sources">@<br>Источники</button><button data-page="stats">◷<br>Статистика</button><button data-page="settings">⚙<br>Настройки</button></nav>
 <div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
 <script>
-const statuses=[["planned","Хочу посмотреть"],["watching","Смотрю"],["watched","Просмотрено"],["paused","Отложено"],["dropped","Брошено"]];
+const statuses=[["watched","Просмотрено"],["unwatched","Не просмотрено"],["planned","Хочу посмотреть"],["deleted","Удалено"]];
+function normStatus(r){const s=r.status;if(r.status_v2&&statuses.some(x=>x[0]===s))return s;if(s==="watched"||s==="deleted"||s==="unwatched")return s;if(s==="planned"||!s)return(r.watched?"watched":(r.starred||r.from==="В 1 очередь")?"planned":"unwatched");return "unwatched"}
 const demo=[
  {key:"В 1 очередь/365 Days to Be Mine.mp4",original:"365-Days-to-Be-Mine.mp4",from:"В 1 очередь",sources:[],tags:["романтика"],starred:true,size_mb:311.2,duration:"01:20:20",duration_sec:4820,width:720,height:1280,orientation:"vertical",subs:false},
  {key:"Download/After the Rain.mp4",original:"After-the-Rain.mp4",from:"Download",sources:["@telegram"],tags:["драма"],size_mb:520,duration:"01:42:00",duration_sec:6120,width:1920,height:1080,orientation:"horizontal",subs:true},
@@ -57,7 +61,45 @@ const demo=[
  {key:"В 1 очередь/Hidden Garden.mp4",original:"Hidden-Garden.mp4",from:"В 1 очередь",sources:[],tags:["драма"],starred:true,size_mb:290,duration:"01:10:00",duration_sec:4200,width:720,height:1280,orientation:"vertical",subs:false},
  {key:"Download/Last Promise.mp4",original:"Last-Promise.mp4",from:"Download",sources:[],tags:["романтика"],size_mb:610,duration:"01:55:00",duration_sec:6900,width:1920,height:1080,orientation:"horizontal",subs:true}
 ];
-const TAG_CATS=[["genres", "Жанры и сеттинг", ["Романтика", "Драма", "Комедия", "Романтическая комедия", "Мелодрама", "Триллер", "Психологический триллер", "Детектив", "Криминал", "Экшен", "Приключения", "Фэнтези", "Тёмное фэнтези", "Мистика", "Ужасы", "Научная фантастика", "Исторический", "Современность", "Повседневность", "Спорт", "Музыка / шоу-бизнес", "Школьная жизнь", "Университет", "Офисная романтика", "Военная тематика", "Постапокалипсис"]], ["creatures", "Сверхъестественное и существа", ["Вампиры", "Оборотни", "Демоны", "Ангелы", "Ведьмы / магия", "Призраки", "Духи", "Боги", "Полубоги", "Монстры", "Драконы", "Русалки / морские существа", "Феи", "Охотники на нечисть", "Одержимость", "Проклятие", "Реинкарнация", "Сверхспособности", "Паранормальные явления", "Магический мир"]], ["tropes", "Тропы отношений", ["От врагов к возлюбленным", "От друзей к возлюбленным", "От незнакомцев к возлюбленным", "От соперников к возлюбленным", "От ненависти к любви", "Запретная любовь", "Тайные отношения", "Любовь с первого взгляда", "Второй шанс в любви", "Воссоединение бывших", "Невзаимная любовь", "Любовный треугольник", "Сложный любовный многоугольник", "Фиктивные отношения", "Фиктивный брак", "Брак по расчёту", "Родственные души (Soulmates)", "Истинные", "Разница в социальном статусе"]], ["dynamics", "Динамика отношений", ["Оба сильные характером", "Один холодный, другой эмоциональный", "Один грубый, другой нежный", "Сдержанный и настойчивый", "Заботливый партнёр", "Защитник и защищаемый", "Собственничество", "Одержимая любовь", "Зависимые отношения", "Токсичные отношения", "Манипуляции", "Недоверие", "Соперничество", "Постоянные ссоры", "Подколы и флирт", "Ревность", "Гиперопека", "Преданность", "Безусловная любовь"]], ["types", "Типажи персонажей", ["Плохой парень", "Зелёный флаг", "Красный флаг", "Морально неоднозначный герой", "Антигерой", "Злодей в роли главного героя", "Холодный и недоступный", "Грубый снаружи, нежный внутри", "Солнечный персонаж", "Тихоня", "Харизматичный лидер", "Наследник богатой семьи", "Миллиардер", "Принц", "Король", "Преступник", "Мафия", "Телохранитель", "Воин", "Убийца", "Врач", "Учитель", "Студент", "Начальник", "Подчинённый"]], ["plot", "Сюжетные элементы и повороты", ["Измена", "Предательство", "Месть", "Тайна прошлого", "Скрытая личность", "Двойная жизнь", "Потеря памяти", "Восстановление памяти", "Путешествие во времени", "Попадание в другой мир", "Перерождение в прошлом", "Петля времени", "Альтернативная реальность", "Секретное прошлое", "Семейные тайны", "Запутанное прошлое", "Ложь и обман", "Шантаж", "Похищение", "Спасение любимого", "Жертвенность", "Борьба за власть", "Борьба за наследство", "Семейный конфликт", "Кровная месть", "Смерть близкого", "Неожиданный поворот"]], ["family", "Семья и социальные связи", ["Приёмная семья", "Приёмный отец", "Сводные братья", "Сложные отношения с родителями", "Богатая семья", "Королевская семья", "Дружба с детства", "Социальное неравенство"]], ["bl", "Особые тропы BL", ["Omegaverse", "Mpreg (мужская беременность)", "Soulmate AU", "Enemies with benefits", "Вынужденная близость", "Hurt / Comfort", "Ангст", "Флафф", "Семейная жизнь", "Second chance", "Разница в возрасте", "Альфа/энигма", "Альфа/альфа"]], ["mood", "Атмосфера и тон", ["Милый", "Нежный", "Романтичный", "Забавный", "Лёгкий", "Уютный", "Трогательный", "Душераздирающий", "Стекло", "Мрачный", "Мрачный романтизм", "Напряжённый", "Тревожный", "Мистический", "Эротичный", "Страстный", "Жестокий", "Драматичный", "Токсичный", "Психологически тяжёлый", "Эмоциональные качели"]], ["ending", "Концовка", ["Хэппи-энд (HE)", "Открытый финал", "Неоднозначный финал", "Грустный финал", "Трагический финал", "Один из героев погибает", "Оба героя погибают", "Клиффхэнгер", "Неожиданный финал", "Незавершённая история", "Горько-сладкий финал (Bittersweet)"]], ["format", "Формат", ["Вертикальный формат", "Горизонтальный формат"]], ["romance", "Романтика и близость", ["Невинная романтика", "Поцелуи", "Страстные поцелуи", "Сексуальное напряжение", "Лёгкая чувственность", "Высокая чувственность", "Романтика без откровенных сцен", "Интимная близость за кадром", "Без интимных сцен", "Откровенные сцены", "Эротические сцены", "Много эротики", "Преимущественно эротический контент"]], ["content", "Особенности содержания", ["BDSM", "Лёгкий BDSM", "Жёсткий BDSM", "Доминирование / подчинение", "Бондаж", "Фетиши", "Ролевые игры", "Насилие", "Кровь и жестокость", "Психологическое насилие", "Принуждение", "Сексуальное насилие", "Тяжёлые темы"]]];
+const TAG_CATS=[["genres", "Жанр", ["Романтика", "Драма", "Комедия", "Романтическая комедия", "Триллер", "Детектив", "Криминал", "Экшен", "Приключения", "Фэнтези", "Мистика", "Ужасы", "Фантастика", "Повседневность"]], ["world", "Место и мир", ["Современность", "Исторический", "Школа", "Университет", "Офис", "Шоу-бизнес", "Спорт", "Военное", "Постапокалипсис", "Магический мир"]], ["creatures", "Существа и сверхъестественное", ["Вампиры", "Оборотни", "Демоны", "Ангелы", "Ведьмы / маги", "Призраки", "Духи", "Боги", "Монстры", "Драконы", "Русалки", "Феи", "Охотники на нечисть", "Сверхспособности"]], ["omega", "Омегаверс", ["Omegaverse", "Альфа/энигма", "Альфа/альфа", "Mpreg", "Истинные"]], ["tropes", "Тропы отношений", ["От врагов к возлюбленным", "От друзей к возлюбленным", "От незнакомцев к возлюбленным", "От соперников к возлюбленным", "Запретная любовь", "Тайные отношения", "Любовь с первого взгляда", "Второй шанс", "Невзаимная любовь", "Любовный треугольник", "Любовный многоугольник", "Фиктивные отношения / брак", "Брак по расчёту", "Родственные души", "Разница в статусе", "Разница в возрасте", "Вынужденная близость", "Дружба с детства", "Сводные братья"]], ["dynamics", "Динамика пары", ["Оба сильные", "Холодный и эмоциональный", "Грубый и нежный", "Сдержанный и настойчивый", "Заботливый партнёр", "Защитник и защищаемый", "Собственничество", "Одержимая любовь", "Зависимые отношения", "Токсичные отношения", "Манипуляции", "Подколы и флирт", "Ревность"]], ["hero", "Характер героя", ["Плохой парень", "Зелёный флаг", "Красный флаг", "Морально неоднозначный", "Антигерой", "Злодей в роли героя", "Холодный и недоступный", "Грубый снаружи, нежный внутри", "Солнечный", "Тихоня", "Харизматичный лидер"]], ["role", "Профессия и статус", ["Наследник богатой семьи", "Миллиардер", "Принц", "Король", "Мафия / преступник", "Телохранитель", "Воин", "Убийца", "Врач", "Учитель", "Студент", "Босс и подчинённый", "Актёр"]], ["plot", "Сюжетные повороты", ["Измена", "Предательство", "Месть", "Тайна прошлого", "Скрытая личность", "Двойная жизнь", "Потеря памяти", "Путешествие во времени", "Попадание в другой мир", "Реинкарнация", "Петля времени", "Ложь и обман", "Шантаж", "Похищение", "Спасение любимого", "Жертвенность", "Борьба за власть / наследство", "Семейные тайны и конфликты", "Смерть близкого", "Проклятие"]], ["mood", "Атмосфера", ["Милый / флафф", "Нежный", "Забавный", "Уютный", "Трогательный", "Душераздирающий", "Стекло", "Hurt / Comfort", "Ангст", "Мрачный", "Напряжённый", "Страстный", "Жестокий", "Психологически тяжёлый", "Эмоциональные качели"]], ["ending", "Концовка", ["Хэппи-энд", "Открытый финал", "Неоднозначный финал", "Грустный / трагический финал", "Горько-сладкий финал", "Один из героев погибает", "Оба героя погибают", "Клиффхэнгер", "Незавершённая история"]], ["explicit", "Откровенность (один вариант)", ["Без интимных сцен", "Только поцелуи", "Намёки / за кадром", "Откровенные сцены", "Много эротики"]], ["warn", "Предупреждения", ["BDSM", "Доминирование / подчинение", "Бондаж / фетиши", "Насилие", "Кровь и жестокость", "Психологическое насилие", "Принуждение", "Сексуальное насилие", "Тяжёлые темы"]]];
+const TAG_RENAME={"Мелодрама": "Драма", "Психологический триллер": "Триллер", "Тёмное фэнтези": "Фэнтези", "Научная фантастика": "Фантастика", "Музыка / шоу-бизнес": "Шоу-бизнес", "Школьная жизнь": "Школа", "Офисная романтика": "Офис", "Военная тематика": "Военное", "Ведьмы / магия": "Ведьмы / маги", "Полубоги": "Боги", "Русалки / морские существа": "Русалки", "Паранормальные явления": "Мистика", "От ненависти к любви": "От врагов к возлюбленным", "Второй шанс в любви": "Второй шанс", "Воссоединение бывших": "Второй шанс", "Second chance": "Второй шанс", "Сложный любовный многоугольник": "Любовный многоугольник", "Фиктивные отношения": "Фиктивные отношения / брак", "Фиктивный брак": "Фиктивные отношения / брак", "Родственные души (Soulmates)": "Родственные души", "Soulmate AU": "Родственные души", "Разница в социальном статусе": "Разница в статусе", "Социальное неравенство": "Разница в статусе", "Оба сильные характером": "Оба сильные", "Один холодный, другой эмоциональный": "Холодный и эмоциональный", "Один грубый, другой нежный": "Грубый и нежный", "Постоянные ссоры": "Подколы и флирт", "Гиперопека": "Заботливый партнёр", "Морально неоднозначный герой": "Морально неоднозначный", "Злодей в роли главного героя": "Злодей в роли героя", "Солнечный персонаж": "Солнечный", "Преступник": "Мафия / преступник", "Мафия": "Мафия / преступник", "Начальник": "Босс и подчинённый", "Подчинённый": "Босс и подчинённый", "Богатая семья": "Наследник богатой семьи", "Восстановление памяти": "Потеря памяти", "Перерождение в прошлом": "Реинкарнация", "Секретное прошлое": "Тайна прошлого", "Запутанное прошлое": "Тайна прошлого", "Семейные тайны": "Семейные тайны и конфликты", "Семейный конфликт": "Семейные тайны и конфликты", "Сложные отношения с родителями": "Семейные тайны и конфликты", "Борьба за власть": "Борьба за власть / наследство", "Борьба за наследство": "Борьба за власть / наследство", "Кровная месть": "Месть", "Mpreg (мужская беременность)": "Mpreg", "Милый": "Милый / флафф", "Флафф": "Милый / флафф", "Лёгкий": "Забавный", "Мрачный романтизм": "Мрачный", "Тревожный": "Напряжённый", "Мистический": "Мистика", "Эротичный": "Страстный", "Токсичный": "Токсичные отношения", "Хэппи-энд (HE)": "Хэппи-энд", "Грустный финал": "Грустный / трагический финал", "Трагический финал": "Грустный / трагический финал", "Горько-сладкий финал (Bittersweet)": "Горько-сладкий финал", "Невинная романтика": "Только поцелуи", "Поцелуи": "Только поцелуи", "Страстные поцелуи": "Только поцелуи", "Сексуальное напряжение": "Намёки / за кадром", "Лёгкая чувственность": "Намёки / за кадром", "Интимная близость за кадром": "Намёки / за кадром", "Высокая чувственность": "Откровенные сцены", "Эротические сцены": "Откровенные сцены", "Романтика без откровенных сцен": "Без интимных сцен", "Преимущественно эротический контент": "Много эротики", "Лёгкий BDSM": "BDSM", "Жёсткий BDSM": "BDSM", "Бондаж": "Бондаж / фетиши", "Фетиши": "Бондаж / фетиши"};
+async function fsCovers(){
+  try{
+    const cd=await fsDir.getDirectoryHandle("обложки");const files=new Map();
+    for await(const [name,h] of cd.entries())if(h.kind==="file"&&/\.(jpe?g|png|webp)$/i.test(name))files.set(normName(stem(name)),h);
+    let n=0;
+    for(const r of records){const hit=coverKeys(r).find(k=>files.has(k));if(!hit||covers[hit]&&String(covers[hit]).startsWith("blob:"))continue;
+      covers[hit]=URL.createObjectURL(await files.get(hit).getFile());n++}
+    if(n)render();
+  }catch(e){}
+}
+const delSet=new Set(JSON.parse(localStorage.getItem("sl_del")||"[]"));function saveDel(){try{localStorage.setItem("sl_del",JSON.stringify([...delSet]))}catch(e){}}
+function deleteSeries(r){
+  if(r.from!=="Вручную")return;
+  if(!confirm("Удалить «"+titleOf(r)+"» из каталога и из источники.json? Это нельзя отменить."))return;
+  records=records.filter(x=>x!==r);delete userData[keyOf(r)];dirty.delete(r.id);saveDirty();delSet.add(r.id);saveDel();
+  closeModal();persist();render();
+  if(fsOn)fsNow();else showToast("Удалено в браузере. При подключении папки удалится и из файла");
+}
+function newSeries(){
+  openModal(`<div class="modal-head"><h3>Новый сериал</h3><button class="close" id="closeModal">×</button></div>
+  <div class="form-row" style="margin-top:14px"><label>Название *</label><input class="field" id="nsName"></div>
+  <div class="form-row" style="margin-top:10px"><label>Источники</label>${srcPicker([])}</div>
+  <div class="form-row" style="margin-top:10px"><label>Статус</label><select class="field" id="nsStatus">${statuses.map(x=>`<option value="${x[0]}"${x[0]==="planned"?" selected":""}>${x[1]}</option>`).join("")}</select></div>
+  <div class="form-row" style="margin-top:10px"><label>Синопсис</label><textarea class="field" id="nsSyn"></textarea></div>
+  <p class="hint">Теги и обложку можно добавить в карточке после создания.</p>
+  <div class="actions"><button class="primary" id="nsSave">Создать</button></div>`);
+  $("closeModal").onclick=closeModal;srcBind($("modal"));
+  $("nsSave").onclick=()=>{
+    const name=$("nsName").value.trim();if(!name)return showToast("Введи название");
+    const ids=new Set(records.map(r=>r.id));let id;do{id=Math.random().toString(16).slice(2,10)}while(ids.has(id)||id.length<8);
+    let key="Вручную/"+name.replace(/[\/]/g," "),n=2;const keys=new Set(records.map(keyOf));while(keys.has(key))key="Вручную/"+name.replace(/[\/]/g," ")+" ("+(n++)+")";
+    const r={key,original:name,from:"Вручную",sources:srcRead($("modal")),tags:[],starred:false,id,name,added:new Date().toISOString().slice(0,10),cover:null,review:"",review_spoiler:false,notes:"",group_id:null,synopsis:$("nsSyn").value.trim(),status:$("nsStatus").value,status_v2:true,rating:{overall:null,manual:false,criteria:{ai_quality:null,story:null,visuals:null,characters:null}},_new:true};
+    records.push(r);dataFor(r);markDirty(r);persist();closeModal();render();
+    if(fsOn){fsNow()}else if(window.showDirectoryPicker&&confirm("Папка не подключена: сериал пока только в браузере. Подключить папку сейчас?"))fsConnect();
+    openDetail(keyOf(r));
+  };
+}
 function copyText(t){
   const ok=()=>showToast("Название скопировано");
   const old=()=>{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){showToast("Не удалось скопировать")}a.remove()};
@@ -67,13 +109,54 @@ document.addEventListener("click",e=>{const b=e.target.closest(".copybtn");if(!b
 function copyBtn(t){return `<button type="button" class="copybtn" data-t="${escapeHtml(t)}" title="Скопировать название" aria-label="Скопировать название">⧉</button>`}
 function synopsisOf(r){return typeof r.synopsis==="string"?r.synopsis.trim():""}
 const TAG_MAX=4;
+let srcReg=[];try{srcReg=JSON.parse(localStorage.getItem("sl_sources")||"[]")}catch(e){}
+function allSources(){const m=new Map();[...srcReg,...records.flatMap(srcList)].forEach(x=>m.set(x.toLowerCase(),x));return [...m.values()].sort((a,b)=>a.localeCompare(b))}
+function srcChip(x,on){return `<label><input type="checkbox" class="srccb" value="${escapeHtml(x)}"${on?" checked":""}> ${escapeHtml(x)}</label>`}
+function srcPicker(cur){const c=new Set(cur.map(x=>x.toLowerCase()));return `<div class="tagbox" id="srcBox">${allSources().map(x=>srcChip(x,c.has(x.toLowerCase()))).join("")||'<span class="hint">Источников пока нет — добавь первый ниже</span>'}</div><div style="display:flex;gap:6px;margin-top:8px"><input class="field" id="srcNew" placeholder="Новый источник (@ не обязателен; несколько — через запятую)"><button type="button" class="small" id="srcAdd">Добавить</button></div>`}
+function srcBind(root){const add=()=>{const inp=root.querySelector("#srcNew"),box=root.querySelector("#srcBox");parseSources(inp.value).forEach(x=>{const ex=[...box.querySelectorAll(".srccb")].find(c=>c.value.toLowerCase()===x.toLowerCase());if(ex)ex.checked=true;else{if(!box.querySelector(".srccb"))box.innerHTML="";box.insertAdjacentHTML("beforeend",srcChip(x,true));if(!srcReg.some(y=>y.toLowerCase()===x.toLowerCase())){srcReg.push(x);try{localStorage.setItem("sl_sources",JSON.stringify(srcReg))}catch(e){}}}});inp.value=""};root.querySelector("#srcAdd").onclick=add;root.querySelector("#srcNew").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}}}
+function srcRead(root){return [...root.querySelectorAll(".srccb:checked")].map(c=>c.value)}
+function saveReg(){try{localStorage.setItem("sl_sources",JSON.stringify(srcReg))}catch(e){}}
+function editSource(old){
+  const ol=old.toLowerCase(),n=records.filter(r=>srcList(r).some(x=>x.toLowerCase()===ol)).length;
+  openModal(`<div class="modal-head"><h3>Источник</h3><button class="close" id="closeModal">×</button></div><div class="form-row" style="margin-top:18px"><label>Название</label><input class="field" id="srcName" value="${escapeHtml(old)}"></div><div class="actions"><button class="primary" id="srcSave">Сохранить</button><button id="srcDel">Удалить источник</button></div><p class="hint">Переименование применится ко всем сериалам с этим источником (${n}). Если новое название уже есть, источники объединятся. Удаление уберёт источник у этих сериалов, сами сериалы останутся.</p>`);
+  $("closeModal").onclick=closeModal;
+  const apply=nw=>{const fix=l=>{const out=[],seen=new Set();l.forEach(x=>{const y=x.toLowerCase()===ol?nw:x;if(y&&!seen.has(y.toLowerCase())){seen.add(y.toLowerCase());out.push(y)}});return out};
+    records.forEach(r=>{if(srcList(r).some(x=>x.toLowerCase()===ol)){r.sources=fix(srcList(r));markDirty(r)}});
+    srcReg=fix(srcReg);saveReg();if(dirty.size){persist();if(fsOn)fsNow()}closeModal();render()};
+  $("srcSave").onclick=()=>{const nw=parseSources($("srcName").value)[0];if(!nw)return showToast("Введи название");apply(nw)};
+  $("srcDel").onclick=()=>{if(confirm("Убрать источник «"+old+"» у "+n+" сериалов?"))apply("")};
+}
+function srcList(r){return Array.isArray(r.sources)?r.sources.filter(x=>typeof x==="string"&&x.trim()):[]}
+function hasCover(r){return /^(https?:|data:image\/)/i.test(r.cover||"")||coverKeys(r).some(k=>covers[k])}
+function srcMatch(r,sel){if(!sel)return true;const l=srcList(r).map(x=>x.toLowerCase());return sel==="__none"?!l.length:l.includes(sel)}
+function updSrcOptions(){const el=$("srcFilter"),cur=el.value,set=new Map();records.forEach(r=>srcList(r).forEach(x=>set.set(x.toLowerCase(),x)));
+  const items=[...set].sort((a,b)=>a[0].localeCompare(b[0]));const html='<option value="">Источник: любой</option><option value="__none">Без источника</option>'+items.map(([k,v])=>`<option value="${escapeHtml(k)}">${escapeHtml(v)}</option>`).join("");
+  if(el.dataset.h!==html){el.innerHTML=html;el.dataset.h=html;el.value=items.some(x=>x[0]===cur)||cur==="__none"?cur:""}}
+function parseSources(t){const out=[],seen=new Set();String(t||"").split(/[,;\n]+/).forEach(x=>{x=x.trim().replace(/\s+/g," ");if(!x)return;if(x[0]!=="@")x="@"+x;if(!seen.has(x.toLowerCase())){seen.add(x.toLowerCase());out.push(x)}});return out}
 let tagFilter=new Set();
 function cloneTags(t){const o={};if(t&&typeof t==="object"&&!Array.isArray(t))for(const [k,v] of Object.entries(t))if(Array.isArray(v)&&v.length)o[k]=v.slice();return o}
+function migTags(t){
+  const src=cloneTags(t),out={};
+  for(const list of Object.values(src))for(const old of list){
+    const nw=TAG_RENAME[old]||old;
+    const c=TAG_CATS.find(x=>x[2].includes(nw));if(!c)continue;
+    const a=out[c[0]]=out[c[0]]||[];if(!a.includes(nw))a.push(nw);
+  }
+  for(const [id,a] of Object.entries(out)){
+    const c=TAG_CATS.find(x=>x[0]===id);
+    if(id==="explicit"){const last=a.reduce((b,x)=>c[2].indexOf(x)>c[2].indexOf(b)?x:b,a[0]);out[id]=[last]}
+    else if(a.length>TAG_MAX)out[id]=a.slice(0,TAG_MAX);
+  }
+  return out;
+}
+function migrateAllTags(){let n=0;records.forEach(r=>{if(!r.app_tags)return;const m=migTags(r.app_tags);if(JSON.stringify(m)!==JSON.stringify(cloneTags(r.app_tags))){r.app_tags=m;delete userData[keyOf(r)];dataFor(r);dirty.add(r.id||keyOf(r));n++}});if(n){saveDirty();persist();showToast("Теги обновлены под новый список: "+n+" сериалов")}return n}
+function searchTags(r){const nw=flatTags(r);if(dataFor(r).status==="watched"&&nw.length)return nw;return [...(r.tags||[]),...(r.tags_old||[]),...nw]}
+function origForSearch(r){const o=String(r.original||"");return (dataFor(r).status==="watched"&&flatTags(r).length)?o.replace(/#\S+/g,""):o}
 function flatTags(r){const t=dataFor(r).tags||{};return Object.values(t).flat()}
 function tagMatch(r){if(!tagFilter.size)return true;const f=flatTags(r);return [...tagFilter].every(x=>f.includes(x))}
 function tagBoxes(sel){return TAG_CATS.map(([id,name,items])=>{const cur=(sel&&sel[id])||[];return `<details class="tagcat"${cur.length?" open":""}><summary>${escapeHtml(name)}${cur.length?` <b>(${cur.length})</b>`:""}</summary><div class="tagbox">${items.map(t=>`<label><input type="checkbox" class="tagcb" data-cat="${id}" value="${escapeHtml(t)}"${cur.includes(t)?" checked":""}> ${escapeHtml(t)}</label>`).join("")}</div></details>`}).join("")}
 function readTagBoxes(root){const o={};root.querySelectorAll(".tagcb:checked").forEach(c=>{(o[c.dataset.cat]=o[c.dataset.cat]||[]).push(c.value)});return o}
-function bindTagLimit(root,limit){root.querySelectorAll(".tagcb").forEach(c=>c.onchange=()=>{const cat=c.dataset.cat,n=root.querySelectorAll('.tagcb[data-cat="'+cat+'"]:checked').length;if(limit&&c.checked&&n>TAG_MAX){c.checked=false;showToast("В одной категории не больше "+TAG_MAX+" тегов");return}const sm=c.closest("details").querySelector("summary");sm.innerHTML=sm.textContent.replace(/\s*\(\d+\)$/,"")+(n?" <b>("+n+")</b>":"")})}
+function bindTagLimit(root,limit){root.querySelectorAll(".tagcb").forEach(c=>c.onchange=()=>{const cat=c.dataset.cat,q='.tagcb[data-cat="'+cat+'"]';if(limit&&c.checked&&cat==="explicit")root.querySelectorAll(q).forEach(x=>{if(x!==c)x.checked=false});const n=root.querySelectorAll(q+":checked").length;if(limit&&c.checked&&n>TAG_MAX){c.checked=false;showToast("В одной категории не больше "+TAG_MAX+" тегов");return}const sm=c.closest("details").querySelector("summary");sm.innerHTML=sm.textContent.replace(/\s*\(\d+\)$/,"")+(n?" <b>("+n+")</b>":"")})}
 function openTagFilter(){
   const sel={};tagFilter.forEach(t=>{const c=TAG_CATS.find(x=>x[2].includes(t));if(c)(sel[c[0]]=sel[c[0]]||[]).push(t)});
   openModal(`<div class="modal-head"><h3>Фильтр по тегам</h3><button class="close" id="closeModal">×</button></div><p class="hint">Показываются сериалы, у которых есть ВСЕ выбранные теги.</p>${tagBoxes(sel)}<div class="actions"><button class="primary" id="applyTags">Применить</button><button id="clearTags">Сбросить</button></div>`);
@@ -97,7 +180,7 @@ function dataFor(r){
   if(userData[k]) return userData[k];
   const rating=r.rating&&typeof r.rating==="object"?r.rating:{};
   const rc=rating.criteria||{};
-  const status= r.status || (r.watched?"watched":"planned");
+  const status=normStatus(r);
   const d={
     status,
     score: rating.manual ? (rating.overall??null) : null,
@@ -110,7 +193,7 @@ function dataFor(r){
     review:r.review||"",
     spoiler:!!r.review_spoiler,
     group:r.group_id||null,
-    tags:cloneTags(r.app_tags)
+    tags:migTags(r.app_tags)
   };
   userData[k]=d;
   return d;
@@ -118,7 +201,7 @@ function dataFor(r){
 function scoreFor(r){let d=dataFor(r);if(d.score!==null&&d.score!==undefined)return Number(d.score);let a=Object.values(d.criteria||{}).map(Number).filter(x=>x>=1&&x<=10);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
 function showToast(t){let x=$("toast");x.textContent=t;x.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>x.style.display="none",2300)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function statusLabel(v){return (statuses.find(x=>x[0]===v)||statuses[0])[1]}
+function statusLabel(v){return (statuses.find(x=>x[0]===v)||statuses[1])[1]}
 function renderStats(){let vals=records.map(r=>scoreFor(r)).filter(x=>x!==null);$("countAll").textContent=records.length;$("countWatched").textContent=records.filter(r=>dataFor(r).status==="watched").length;$("countWatching").textContent=records.filter(r=>dataFor(r).status==="watching").length;$("avgScore").textContent=vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1):"—"}
 function renderTabs(){let items=[["all","Все"],...(page==="favorites"?[]:[["favorites","★ Избранное"]]),...statuses.map(s=>[s[0],s[1]])];$("tabs").innerHTML=items.map(([v,l])=>`<button class="tab ${currentTab===v?"active":""}" data-tab="${v}">${l}</button>`).join("");$("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{currentTab=b.dataset.tab;render()})}
 // ===== Обложки =====
@@ -136,8 +219,9 @@ function coverSrc(r){
   if(/^file:/i.test(c))return c;
   return COVER_DIR+encodeURIComponent(baseName(c));
 }
-function coverImg(r){const src=coverSrc(r);const saved=r.cover?" data-saved=\"1\"":"";return src?`<img${saved} src="${escapeHtml(src)}" alt="" onload="this.parentNode.classList.add('has-cover')" onerror="nextCover(this)">`:""}
+function coverImg(r){const src=coverSrc(r);const saved=r.cover?" data-saved=\"1\"":"";return src?`<img${saved} src="${escapeHtml(src)}" alt="" onload="this.parentNode.classList.add('has-cover');coverFit(this)" onerror="nextCover(this)">`:""}
 // если файла id.jpg нет, пробуем другие расширения
+function coverFit(img){if(img.classList.contains("blur"))return;const p=img.parentNode;if(img.naturalWidth>img.naturalHeight*1.15){p.classList.add("wide");if(!p.querySelector(".blur")){const b=img.cloneNode();b.className="blur";b.removeAttribute("onload");b.removeAttribute("onerror");p.insertBefore(b,img)}}}
 function nextCover(img){const m=img.src.startsWith(COVER_DIR)&&!img.dataset.saved&&img.src.match(/\.(jpg|jpeg|png)$/);if(!m)return img.remove();img.src=img.src.slice(0,-m[1].length)+{jpg:"jpeg",jpeg:"png",png:"webp"}[m[1]]}
 function coverDB(){return new Promise((ok,bad)=>{const q=indexedDB.open("sl_covers",1);q.onupgradeneeded=()=>q.result.createObjectStore("img");q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
 async function saveCovers(items){const db=await coverDB();await new Promise((ok,bad)=>{const t=db.transaction("img","readwrite");items.forEach(([k,v])=>t.objectStore("img").put(v,k));t.oncomplete=ok;t.onerror=t.onabort=()=>bad(t.error)});db.close()}
@@ -165,17 +249,101 @@ async function importCovers(files){
   openModal(`<div class="modal-head"><h3>Обложки</h3><button class="close" id="closeModal">×</button></div><p>Загружено картинок: ${done.length}<br>Видео с обложкой из них: ${count}</p>${lost.length?`<p class="hint"><b>Не нашлось видео с таким названием:</b><br>${list(lost)}<br>Назови файл как видео или выбери обложку в карточке видео.</p>`:""}${failed.length?`<p class="hint"><b>Не открылись:</b><br>${list(failed)}</p>`:""}${stored?"":'<p class="hint">Браузер не смог запомнить картинки: после закрытия страницы выбери их снова.</p>'}`);
   $("closeModal").onclick=closeModal;
 }
-async function setCover(r,file){
-  const {done,stored}=await readImages([file]);
-  if(!done.length)return showToast("Это не картинка");
-  r.cover="обложки/"+file.name;persist();render();
-  const box=document.querySelector(".detail-poster");
-  if(box){box.classList.remove("has-cover");box.innerHTML=`<span>${escapeHtml(titleOf(r))}</span>${coverImg(r)}`}
-  showToast(stored?"Обложка добавлена":"Обложка показана, но браузер не смог её запомнить");
+async function loadNewCovers(r){
+  const grid=document.getElementById("newCovGrid");if(!grid)return;
+  if(!fsOn||!fsDir){grid.innerHTML='<span class="hint">Сначала подключи папку Служебное (кнопка вверху).</span>';return}
+  try{
+    const d=await fsDir.getDirectoryHandle("новые обложки",{create:true}),items=[];
+    for await(const [n,h] of d.entries())if(h.kind==="file"&&/\.(jpe?g|png|webp)$/i.test(n))items.push([n,h]);
+    items.sort((a,b)=>a[0].localeCompare(b[0]));
+    if(!items.length){grid.innerHTML='<span class="hint">В папке «новые обложки» (внутри Служебное) пусто. Положи туда картинки.</span>';return}
+    grid.innerHTML="";
+    for(const [n,h] of items.slice(0,60)){const u=URL.createObjectURL(await h.getFile()),im=document.createElement("img");im.loading="lazy";im.src=u;im.title=n;im.onclick=()=>pickFromFolder(r,n,h,d);grid.appendChild(im)}
+    if(items.length>60)grid.insertAdjacentHTML("beforeend",`<p class="hint">Показано 60 из ${items.length}</p>`);
+  }catch(e){grid.innerHTML='<span class="hint">Не удалось прочитать папку: '+escapeHtml(e.name)+'</span>'}
 }
-function renderCards(list){if(!list.length)return `<div class="empty">Ничего не найдено.<br><span class="hint">Импортируй свой JSON или измени фильтры.</span></div>`;return `<div class="grid">${list.map(r=>{let d=dataFor(r),s=scoreFor(r),title=titleOf(r),group=groups.find(g=>g.id===d.group);return `<article class="card" data-key="${escapeHtml(keyOf(r))}"><div class="poster"><span>${escapeHtml(title)}</span>${coverImg(r)}${r.starred?'<i class="star">★</i>':""}</div><div class="card-body"><div class="card-title-row"><div class="card-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>${copyBtn(title)}</div>${synopsisOf(r)?`<div class="syn">${escapeHtml(synopsisOf(r))}</div>`:""}<div class="meta">${escapeHtml(r.from||"")} · ${escapeHtml(r.duration||"—")}</div><div class="chips">${d.status!=="none"?`<span class="chip">${escapeHtml(statusLabel(d.status))}</span>`:""}${s!==null?`<span class="chip score">★ ${s.toFixed(1)}</span>`:""}${group?`<span class="chip">${escapeHtml(group.name)}</span>`:""}</div></div></article>`}).join("")}</div>`}
-function render(){renderStats();renderTabs();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));let content=$("content");if(page==="catalog"||page==="favorites"){let q=$("search").value.toLowerCase(),sort=$("sort").value;let list=records.filter(r=>{let d=dataFor(r),hay=[titleOf(r),r.from,r.original,(r.tags||[]).join(" "), (r.sources||[]).join(" "),flatTags(r).join(" ")].join(" ").toLowerCase();return (!q||hay.includes(q))&&(page!=="favorites"||r.starred)&&tagMatch(r)&&(currentTab==="all"||(currentTab==="favorites"?r.starred:d.status===currentTab))});list.sort((a,b)=>sort==="score"?(scoreFor(b)||0)-(scoreFor(a)||0):sort==="duration"?(b.duration_sec||0)-(a.duration_sec||0):sort==="recent"?String(b.added||"").localeCompare(String(a.added||""))||titleOf(a).localeCompare(titleOf(b),"ru"):titleOf(a).localeCompare(titleOf(b),"ru"));content.innerHTML=renderCards(list);content.querySelectorAll(".card").forEach(c=>c.onclick=()=>openDetail(c.dataset.key));$("toolbar").style.display="flex";$("tabs").style.display="flex"}
+async function pickFromFolder(r,name,h,d){
+  if(!confirm("Поставить эту картинку обложкой для «"+titleOf(r)+"»? Файл переместится в подпапку «использованные»."))return;
+  const f=await h.getFile();if(!await setCover(r,f))return;
+  try{const ud=await d.getDirectoryHandle("использованные",{create:true});let nm=name;try{await ud.getFileHandle(nm);nm=Date.now()+"_"+name}catch(e){}
+    const w=await (await ud.getFileHandle(nm,{create:true})).createWritable();await w.write(f);await w.close();await d.removeEntry(name)}
+  catch(e){showToast("Обложка поставлена, но файл переместить не удалось")}
+  loadNewCovers(r);
+}
+function trailerExt(n){const m=String(n).match(/\.(mp4|webm|mov|m4v|mkv)$/i);return m?m[1].toLowerCase():"mp4"}
+function renderTrailer(r){
+  const box=$("trailerBox");if(!box)return;
+  box.innerHTML=(r.trailer?'<div id="trailerPlayer"></div><div class="actions" style="margin-top:8px"><button id="playTrailer">▶ Смотреть трейлер</button><button id="pickTrailer">🎬 Заменить</button><button id="removeTrailerBtn">Убрать</button></div>':'<div class="actions" style="margin-top:0"><button id="pickTrailer">🎬 Выбрать трейлер</button></div>')+'<p class="hint">Видео копируется в папку Служебное/трейлеры. Лучше короткое, до 30 МБ.</p>';
+  $("pickTrailer").onclick=()=>{$("oneTrailerInput").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)setTrailer(r,f)};$("oneTrailerInput").click()};
+  if($("playTrailer"))$("playTrailer").onclick=()=>playTrailer(r);
+  if($("removeTrailerBtn"))$("removeTrailerBtn").onclick=()=>removeTrailer(r);
+}
+async function playTrailer(r){
+  if(!fsOn||!fsDir){showToast("Сначала подключи папку Служебное (кнопка вверху)");return}
+  try{
+    const parts=String(r.trailer).split("/"),d=await fsDir.getDirectoryHandle(parts[0]),f=await (await d.getFileHandle(parts[1])).getFile();
+    const p=$("trailerPlayer");if(!p)return;if(p.dataset.url)URL.revokeObjectURL(p.dataset.url);
+    const u=URL.createObjectURL(f);p.dataset.url=u;
+    p.innerHTML='<video controls playsinline autoplay style="width:100%;max-height:60vh;border-radius:12px;background:#000"></video>';p.firstChild.src=u;
+  }catch(e){showToast("Файл трейлера не найден в папке «трейлеры»")}
+}
+async function setTrailer(r,file){
+  if(!fsOn||!fsDir){showToast("Сначала подключи папку Служебное (кнопка вверху)");return}
+  const mb=file.size/1048576;
+  if(mb>30&&!confirm("Файл большой: "+mb.toFixed(0)+" МБ. Всё равно добавить?"))return;
+  try{
+    showToast("Копирую трейлер…");
+    const dir=await fsDir.getDirectoryHandle("трейлеры",{create:true});
+    const name=(r.id||stem(keyOf(r)))+"."+trailerExt(file.name);
+    const w=await (await dir.getFileHandle(name,{create:true})).createWritable();
+    await file.stream().pipeTo(w);
+    const old=(r.trailer||"").split("/").pop();if(old&&old!==name)try{await dir.removeEntry(old)}catch(e){}
+    r.trailer="трейлеры/"+name;delete r._trailerCleared;markDirty(r);persist();renderTrailer(r);
+    showToast("Трейлер сохранён. Нажми «Сохранить изменения»");
+  }catch(e){showToast("Не удалось сохранить трейлер: "+e.name)}
+}
+async function removeTrailer(r){
+  if(!confirm("Убрать трейлер у «"+titleOf(r)+"»? Файл в папке «трейлеры» будет удалён."))return;
+  const base=(r.trailer||"").split("/").pop();
+  r.trailer=null;r._trailerCleared=true;markDirty(r);persist();
+  try{if(fsDir&&base)await (await fsDir.getDirectoryHandle("трейлеры")).removeEntry(base)}catch(e){}
+  renderTrailer(r);if(fsOn)fsNow();showToast("Трейлер убран");
+}
+async function removeCover(r){
+  if(!confirm("Убрать обложку у «"+titleOf(r)+"»? Файл обложки в папке «обложки» будет удалён."))return;
+  const base=(r.cover||"").split("/").pop();
+  coverKeys(r).forEach(k=>delete covers[k]);r.cover=null;r._coverCleared=true;markDirty(r);persist();
+  try{if(fsDir){const cd=await fsDir.getDirectoryHandle("обложки");for(const n of new Set([base,(r.id||"")+".jpg"]))if(n&&n!==".jpg")try{await cd.removeEntry(n)}catch(e){}}}catch(e){}
+  const box=document.querySelector(".detail-poster");if(box){box.classList.remove("has-cover","wide");box.innerHTML=`<span>${escapeHtml(titleOf(r))}</span>`}
+  render();if(fsOn)fsNow();showToast("Обложка убрана");
+}
+async function setCover(r,file){
+  if(!fsOn||!fsDir){showToast("Сначала подключи папку: обложка сохраняется в Служебное/обложки");return false}
+  try{
+    const data=await shrink(file),bin=atob(data.split(",")[1]),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const blob=new Blob([u8],{type:"image/jpeg"});
+    const dir=await fsDir.getDirectoryHandle("обложки",{create:true});
+    const name=(r.id||stem(keyOf(r)))+".jpg";
+    const fh=await dir.getFileHandle(name,{create:true});
+    const w=await fh.createWritable();await w.write(blob);await w.close();
+    r.cover="обложки/"+name;delete r._coverCleared;
+    const url=URL.createObjectURL(blob);coverKeys(r).forEach(k=>{covers[k]=url});
+    markDirty(r);persist();render();
+    const box=document.querySelector(".detail-poster");
+    if(box){box.classList.remove("has-cover","wide");box.innerHTML=`<span>${escapeHtml(titleOf(r))}</span>${coverImg(r)}`}
+    showToast("Обложка сохранена в папку. Нажми «Сохранить изменения»");return true;
+  }catch(e){showToast("Не удалось сохранить обложку: "+e.name);return false}
+}
+function renderCards(list){if(!list.length)return `<div class="empty">Ничего не найдено.<br><span class="hint">Импортируй свой JSON или измени фильтры.</span></div>`;return `<div class="grid">${list.map(r=>{let d=dataFor(r),s=scoreFor(r),title=titleOf(r),group=groups.find(g=>g.id===d.group);return `<article class="card" data-key="${escapeHtml(keyOf(r))}"><div class="poster"><span>${escapeHtml(title)}</span>${coverImg(r)}${r.favorite?'<i class="star">★</i>':""}</div><div class="card-body"><div class="card-title-row"><div class="card-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>${copyBtn(title)}</div>${synopsisOf(r)?`<div class="syn">${escapeHtml(synopsisOf(r))}</div>`:""}<div class="meta">${escapeHtml([srcList(r).join(", "),r.duration||"—"].filter(Boolean).join(" · "))}</div><div class="chips">${d.status!=="none"?`<span class="chip">${escapeHtml(statusLabel(d.status))}</span>`:""}${s!==null?`<span class="chip score">★ ${s.toFixed(1)}</span>`:""}${group?`<span class="chip">${escapeHtml(group.name)}</span>`:""}</div></div></article>`}).join("")}</div>`}
+function render(){renderStats();renderTabs();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));let content=$("content");if(page==="catalog"||page==="favorites"){updSrcOptions();let q=$("search").value.toLowerCase(),sort=$("sort").value,srcSel=$("srcFilter").value,covSel=$("covFilter").value;let list=records.filter(r=>{let d=dataFor(r),hay=[titleOf(r),origForSearch(r),(r.sources||[]).join(" "),r.name_old||"",searchTags(r).join(" ")].join(" ").toLowerCase();return (!q||hay.includes(q))&&srcMatch(r,srcSel)&&(!covSel||(covSel==="has")===hasCover(r))&&(page!=="favorites"||r.favorite)&&tagMatch(r)&&(currentTab==="all"||(currentTab==="favorites"?r.favorite:d.status===currentTab))});list.sort((a,b)=>sort==="score"?(scoreFor(b)||0)-(scoreFor(a)||0):sort==="duration"?(b.duration_sec||0)-(a.duration_sec||0):sort==="recent"?String(b.added||"").localeCompare(String(a.added||""))||titleOf(a).localeCompare(titleOf(b),"ru"):titleOf(a).localeCompare(titleOf(b),"ru"));content.innerHTML=renderCards(list);content.querySelectorAll(".card").forEach(c=>c.onclick=()=>openDetail(c.dataset.key));$("toolbar").style.display="flex";$("tabs").style.display="flex"}
 else if(page==="groups"){ $("toolbar").style.display="none";$("tabs").style.display="none";content.innerHTML=`<div class="actions"><button class="primary" id="createGroup">＋ Создать группу</button></div>${groups.length?groups.map(g=>`<div class="group-row"><div><b>${escapeHtml(g.name)}</b><small>${records.filter(r=>dataFor(r).group===g.id).length} видео</small></div><div><button class="small" data-open-group="${g.id}">Открыть</button><button class="small" data-edit-group="${g.id}">⋯</button></div></div>`).join(""):'<div class="empty">Пока нет групп. Создай, например, сериал, сезон или франшизу.</div>'}`;$("createGroup").onclick=createGroup;content.querySelectorAll("[data-open-group]").forEach(b=>b.onclick=()=>openGroup(b.dataset.openGroup));content.querySelectorAll("[data-edit-group]").forEach(b=>b.onclick=()=>editGroup(b.dataset.editGroup))}
+else if(page==="sources"){$("toolbar").style.display="none";$("tabs").style.display="none";
+  const cnt=n=>records.filter(r=>srcList(r).some(x=>x.toLowerCase()===n.toLowerCase())).length;
+  content.innerHTML=`<div class="actions"><button class="primary" id="addSrcBtn">＋ Добавить источник</button></div>${allSources().map(x=>`<div class="group-row"><div><b>${escapeHtml(x)}</b><small>${cnt(x)} видео</small></div><div><button class="small" data-open-src="${escapeHtml(x)}">Открыть</button><button class="small" data-edit-src="${escapeHtml(x)}">⋯</button></div></div>`).join("")||'<div class="empty">Источников пока нет.</div>'}`;
+  $("addSrcBtn").onclick=()=>openModal(`<div class="modal-head"><h3>Новый источник</h3><button class="close" id="closeModal">×</button></div><div class="form-row" style="margin-top:18px"><label>Название (@ не обязателен)</label><input class="field" id="srcName"></div><div class="actions"><button class="primary" id="srcSave">Создать</button></div>`)||($("closeModal").onclick=closeModal,$("srcSave").onclick=()=>{parseSources($("srcName").value).forEach(x=>{if(!srcReg.some(y=>y.toLowerCase()===x.toLowerCase()))srcReg.push(x)});saveReg();closeModal();render()});
+  content.querySelectorAll("[data-open-src]").forEach(b=>b.onclick=()=>{page="catalog";currentTab="all";render();$("srcFilter").value=b.dataset.openSrc.toLowerCase();render()});
+  content.querySelectorAll("[data-edit-src]").forEach(b=>b.onclick=()=>editSource(b.dataset.editSrc))}
 else if(page==="stats"){$("toolbar").style.display="none";$("tabs").style.display="none";let count={};statuses.forEach(s=>count[s[0]]=records.filter(r=>dataFor(r).status===s[0]).length);let vals=records.map(scoreFor).filter(x=>x!==null);content.innerHTML=`<div class="stats">${statuses.slice(1).map(s=>`<div class="stat"><b>${count[s[0]]}</b><span>${s[1]}</span></div>`).join("")}</div><div class="stat"><b>${vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2):"—"}</b><span>Средняя оценка по оценённым видео</span></div><p class="hint">Статистика обновляется автоматически при изменении статусов и оценок.</p>`}
 else{$("toolbar").style.display="none";$("tabs").style.display="none";content.innerHTML=`<div class="stat"><b>Импорт каталога</b><p class="hint">Выбери исходный JSON. Приложение создаёт одну отдельную рабочую копию с новыми полями. Исходный файл остаётся нетронутым.</p><button class="primary" id="settingsImport">Выбрать JSON</button></div><div class="stat"><b>Работа с JSON</b><p class="hint">После выбора исходного файла приложение автоматически скачивает одну рабочую копию. Последующие изменения попадут в неё, когда нажмёшь кнопку скачивания. Исходный файл не перезаписывается.</p><button id="backupBtn">Скачать обновлённый JSON</button></div><div class="stat"><b>Сброс демо-данных</b><p class="hint">Вернуть демонстрационный каталог и очистить пользовательские изменения прототипа.</p><button id="resetBtn">Сбросить прототип</button></div>`;$("settingsImport").onclick=()=>$("fileInput").click();$("backupBtn").onclick=exportData;$("resetBtn").onclick=resetDemo}}
 function openModal(html){$("modal").innerHTML=html;$("overlay").classList.add("show")}
@@ -186,25 +354,34 @@ function openDetail(key){
   let d=dataFor(r),s=scoreFor(r),title=titleOf(r);
   let criteria=["Качество ИИ","Сюжет","Визуал","Персонажи"];
   openModal(`<div class="modal-head"><div><div class="sub">КАРТОЧКА ВИДЕО</div><h3>${escapeHtml(title)} ${copyBtn(title)}</h3></div><button class="close" id="closeModal">×</button></div>
-  <div class="detail-top"><div class="detail-poster"><span>${escapeHtml(title)}</span>${coverImg(r)}</div><div><div class="score" style="font-size:24px">${s===null?"—":s.toFixed(1)+"/10"}</div><div class="meta">${escapeHtml(r.from||"Источник не указан")}</div><p class="hint">${escapeHtml(r.duration||"Длительность неизвестна")} · ${escapeHtml(r.width||"?")}×${escapeHtml(r.height||"?")} · ${escapeHtml(r.orientation||"ориентация неизвестна")}<br>${r.subs?"Субтитры: да":"Субтитры: нет"} · ${r.size_mb??"?"} МБ</p><div class="chips">${(r.tags||[]).map(t=>`<span class="chip">${escapeHtml(t)}</span>`).join("")}</div></div></div>
-  ${synopsisOf(r)?`<div class="section"><h4>Синопсис</h4><p class="synfull">${escapeHtml(synopsisOf(r))}</p></div>`:""}
+  <div class="detail-top"><div class="detail-poster"><span>${escapeHtml(title)}</span>${coverImg(r)}</div><div><div class="score" style="font-size:24px">${s===null?"—":s.toFixed(1)+"/10"}</div><div class="meta">${escapeHtml(srcList(r).join(", ")||"Источник не указан")}</div><p class="hint">${escapeHtml(r.duration||"Длительность неизвестна")} · ${escapeHtml(r.width||"?")}×${escapeHtml(r.height||"?")} · ${escapeHtml(r.orientation||"ориентация неизвестна")}<br>${r.subs?"Субтитры: да":"Субтитры: нет"} · ${r.size_mb??"?"} МБ</p><div class="chips">${(r.tags||[]).map(t=>`<span class="chip">${escapeHtml(t)}</span>`).join("")}</div></div></div>
+  <div class="section"><h4>Синопсис</h4><textarea class="field" id="synopsisEdit" placeholder="Краткое описание сюжета…">${escapeHtml(synopsisOf(r))}</textarea></div>
+  <div class="section"><h4>Название</h4><input class="field" id="nameEdit" value="${escapeHtml(r.name||title)}"><p class="hint">Меняется только показываемое название. Файл видео и связи с базой не затрагиваются.</p></div>
+  <div class="section"><h4>Источники</h4>${srcPicker(srcList(r))}</div>
   <div class="section"><h4>Статус просмотра</h4><select class="field" id="detailStatus" style="width:100%">${statuses.map(x=>`<option value="${x[0]}" ${d.status===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select></div>
   <div class="section"><h4>Оценки по критериям</h4>${criteria.map(c=>`<div class="criteria"><span>${c}</span><input class="field criterion" data-criterion="${c}" type="number" min="1" max="10" step="1" placeholder="—" value="${d.criteria[c]??""}"></div>`).join("")}
   <div class="form-row" style="margin-top:12px"><label>Итоговая оценка (можно задать вручную)</label><input class="field" id="overallScore" type="number" min="1" max="10" step=".1" placeholder="Автоматически" value="${d.score??""}"></div><p class="hint">Если итог не задан вручную, он считается как среднее заполненных критериев. Качество ИИ включает озвучку, монтаж и динамику.</p></div>
   <div class="section"><h4>Личная рецензия</h4><textarea class="field" id="review" placeholder="Твои впечатления…">${escapeHtml(d.review||"")}</textarea><label style="display:flex;gap:8px;align-items:center;margin-top:9px"><input id="spoiler" type="checkbox" ${d.spoiler?"checked":""}> В рецензии есть спойлеры</label></div>
-  <div class="section"><h4>Теги <span class="hint">(в каждой категории до 4)</span></h4>${tagBoxes(d.tags)}</div>
+  <div class="section"><h4>Теги <span class="hint">(в каждой категории до 4, «Откровенность» — один вариант)</span></h4>${tagBoxes(d.tags)}</div>
   <div class="section"><h4>Группа</h4><select class="field" id="detailGroup" style="width:100%"><option value="">Без группы</option>${groups.map(g=>`<option value="${g.id}" ${d.group===g.id?"selected":""}>${escapeHtml(g.name)}</option>`).join("")}</select></div>
   <div class="section"><div class="hint">ID: ${escapeHtml(r.id||"—")}<br>Ключ JSON: ${escapeHtml(key)}<br>Исходное имя: ${escapeHtml(r.original||"—")}</div></div>
-  <div class="actions"><button class="primary" id="saveDetail">Сохранить изменения</button><button id="toggleFavorite">${r.starred?"★ Убрать из избранного":"☆ В избранное"}</button><button id="pickCover">🖼 Выбрать обложку</button></div>`);
+  <div class="section"><details class="tagcat" id="newCovBox"><summary>📂 Обложка из папки «новые обложки»</summary><div id="newCovGrid" class="covgrid"><span class="hint">Загрузка…</span></div></details></div>
+  <div class="section"><h4>Трейлер</h4><div id="trailerBox"></div></div>
+  <div class="actions"><button class="primary" id="saveDetail">Сохранить изменения</button><button id="toggleFavorite">${r.favorite?"★ Убрать из избранного":"☆ В избранное"}</button>${r.from==="Вручную"?'<button id="delSeries">🗑 Удалить сериал</button>':""}<button id="pickCover">🖼 Выбрать обложку</button>${hasCover(r)?'<button id="removeCoverBtn">Убрать обложку</button>':""}</div>`);
   $("pickCover").onclick=()=>{$("oneCoverInput").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)setCover(r,f)};$("oneCoverInput").click()};
   $("closeModal").onclick=closeModal;
-  $("toggleFavorite").onclick=()=>{r.starred=!r.starred;markDirty(r);persist();render();$("toggleFavorite").textContent=r.starred?"★ Убрать из избранного":"☆ В избранное"};
-  bindTagLimit($("modal"),true);$("saveDetail").onclick=()=>{
+  $("toggleFavorite").onclick=()=>{r.favorite=!r.favorite;markDirty(r);persist();render();$("toggleFavorite").textContent=r.favorite?"★ Убрать из избранного":"☆ В избранное"};
+  bindTagLimit($("modal"),true);srcBind($("modal"));renderTrailer(r);$("newCovBox").addEventListener("toggle",()=>{if($("newCovBox").open)loadNewCovers(r)});if($("removeCoverBtn"))$("removeCoverBtn").onclick=()=>removeCover(r);if($("delSeries"))$("delSeries").onclick=()=>deleteSeries(r);$("saveDetail").onclick=()=>{
     d.status=$("detailStatus").value;d.criteria={};
     document.querySelectorAll(".criterion").forEach(i=>{if(i.value!=="")d.criteria[i.dataset.criterion]=Number(i.value)});
     d.score=$("overallScore").value===""?null:Number($("overallScore").value);
-    d.review=$("review").value;d.spoiler=$("spoiler").checked;d.group=$("detailGroup").value||null;d.tags=readTagBoxes($("modal"));markDirty(r);
-    persist();closeModal();render();showToast("Изменения записаны в каталог — скачай обновлённый JSON");
+    d.review=$("review").value;d.spoiler=$("spoiler").checked;d.group=$("detailGroup").value||null;d.tags=readTagBoxes($("modal"));if(d.status==="watched"&&Object.values(d.tags).flat().length&&(r.tags||[]).length){r.tags_old=[...new Set([...(r.tags_old||[]),...r.tags])];r.tags=[]}r.synopsis=$("synopsisEdit").value.trim();
+    {const nn=$("nameEdit").value.trim();if(nn&&nn!==(r.name||title)){if(!r.name_old&&r.name)r.name_old=r.name;r.name=nn}}
+    r.sources=srcRead($("modal"));r.status_v2=true;markDirty(r);
+    persist();closeModal();render();
+    if(fsOn)fsNow();
+    else if(window.showDirectoryPicker&&confirm("Папка Служебное не подключена: изменения пока только в памяти браузера, в источники.json они не попадут.\nПодключить папку сейчас?"))fsConnect();
+    else showToast("Сохранено только в браузере. Подключи папку (кнопка вверху).");
   };
 }
 function createGroup(){openModal(`<div class="modal-head"><h3>Новая группа</h3><button class="close" id="closeModal">×</button></div><div class="form-row" style="margin-top:18px"><label>Название группы</label><input class="field" id="groupName" placeholder="Например, любимые сериалы"></div><div class="actions"><button class="primary" id="saveGroup">Создать</button></div>`);$("closeModal").onclick=closeModal;$("saveGroup").onclick=()=>{let n=$("groupName").value.trim();if(!n)return showToast("Введи название группы");groups.push({id:"g"+Date.now(),name:n});persist();closeModal();render();showToast("Группа создана")}}
@@ -234,7 +411,7 @@ function persist(){
     localStorage.setItem("sl_records_v3",JSON.stringify(records.map(r=>{let x={...r};delete x.key;return [keyOf(r),x]})));
     localStorage.setItem("sl_user_v3",JSON.stringify(userData));
     localStorage.setItem("sl_groups_v3",JSON.stringify(groups));
-    localStorage.setItem("sl_starred_v3",JSON.stringify(records.map(r=>[keyOf(r),!!r.starred])));
+    
     scheduleSave();
   }catch(e){showToast("Не удалось сохранить локальные изменения: "+e.message)}
 }
@@ -252,9 +429,7 @@ function loadSaved(){
       records.forEach(r=>{if(r.group_id&&r.group_name)seen.set(r.group_id,r.group_name)});
       groups=[...seen].map(([id,name])=>({id,name}));
     }
-    let stars=JSON.parse(localStorage.getItem("sl_starred_v3")||"[]");
-    stars.forEach(([k,v])=>{let r=records.find(x=>keyOf(x)===k);if(r)r.starred=v});
-    records.forEach(r=>{if(!userData[keyOf(r)])dataFor(r)});
+        records.forEach(r=>{if(!userData[keyOf(r)])dataFor(r)});
   }catch(e){userData={};groups=[]}
 }
 function exportData(){
@@ -310,21 +485,23 @@ function applyImport(text,fname,silent){
   }
 }
 function resetDemo(){if(!confirm("Сбросить оценки, статусы и группы прототипа?"))return;["sl_user_v3","sl_groups_v3","sl_starred_v3","sl_records_v3"].forEach(k=>localStorage.removeItem(k));userData={};groups=[];records=demo.map(x=>({...x}));render();showToast("Демо восстановлено")}
-$("importBtn").onclick=()=>$("fileInput").click();$("fileInput").onchange=e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value=""};$("exportBtn").onclick=exportData;$("search").oninput=render;$("sort").onchange=render;$("newGroup").onclick=createGroup;document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{page=b.dataset.page;if(page==="catalog"||page==="favorites")currentTab="all";render()});
+$("importBtn").onclick=()=>$("fileInput").click();$("fileInput").onchange=e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value=""};$("exportBtn").onclick=exportData;$("search").oninput=render;$("sort").onchange=render;$("newGroup").onclick=createGroup;$("srcFilter").onchange=render;$("covFilter").onchange=render;$("newSeries").onclick=newSeries;document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{page=b.dataset.page;if(page==="catalog"||page==="favorites")currentTab="all";render()});
 $("tagsBtn").onclick=openTagFilter;$("coversBtn").onclick=()=>$("coversInput").click();$("coversInput").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)importCovers(f)};
 records=demo.map(x=>({...x}));loadSaved();render();
 // ===== Автосохранение в папку Служебное (только в Chrome) =====
-const APP_FIELDS=["status","rating","review","review_spoiler","group_id","group_name","starred","app_tags"];
-let fsDir=null,fsOn=false,fsLast=0,fsTimer=null,fsBusy=false,fsNeedPerm=false;const dirty=new Set();
+const APP_FIELDS=["status","rating","review","review_spoiler","group_id","group_name","favorite","app_tags","synopsis","status_v2","cover","name","name_old","sources","tags","tags_old","trailer"];
+let fsToast=false,fsAgain=false;
+function fsNow(){fsToast=true;if(fsTimer){clearTimeout(fsTimer);fsTimer=null}if(fsBusy){fsAgain=true;return}fsSave()}
+let fsDir=null,fsOn=false,fsLast=0,fsTimer=null,fsBusy=false,fsNeedPerm=false;const dirty=new Set(JSON.parse(localStorage.getItem("sl_dirty")||"[]"));function saveDirty(){try{localStorage.setItem("sl_dirty",JSON.stringify([...dirty]))}catch(e){}}
 function idbOpen(){return new Promise((ok,bad)=>{const q=indexedDB.open("sl_fs",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
 async function idbSet(k,v){const d=await idbOpen();return new Promise((ok,bad)=>{const t=d.transaction("h","readwrite");t.objectStore("h").put(v,k);t.oncomplete=ok;t.onerror=()=>bad(t.error)})}
 async function idbGetH(k){const d=await idbOpen();return new Promise((ok,bad)=>{const q=d.transaction("h").objectStore("h").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
 function fsStatus(t){$("fsStatus").textContent=t}
 function clock(){return new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
-function markDirty(r){dirty.add(r.id||keyOf(r))}
-function scheduleSave(){if(!fsOn||!dirty.size||fsTimer)return;fsStatus("💾 есть несохранённое…");fsTimer=setTimeout(()=>{fsTimer=null;fsSave()},Math.max(0,fsLast+60000-Date.now()))}
+function markDirty(r){dirty.add(r.id||keyOf(r));saveDirty()}
+function scheduleSave(){if(!fsOn||(!dirty.size&&!delSet.size)||fsTimer)return;fsStatus("💾 есть несохранённое…");fsTimer=setTimeout(()=>{fsTimer=null;fsSave()},Math.max(0,fsLast+60000-Date.now()))}
 async function fsSave(){
-  if(!fsOn||fsBusy||!dirty.size)return;fsBusy=true;
+  if(!fsOn||fsBusy||(!dirty.size&&!delSet.size))return;fsBusy=true;
   try{
     const fh=await fsDir.getFileHandle("источники.json");
     const text=await (await fh.getFile()).text();
@@ -334,31 +511,44 @@ async function fsSave(){
     for(const r of records){
       const id=r.id||keyOf(r);if(!dirty.has(id))continue;
       const fk=(r.id&&byId.get(r.id))||(fresh[keyOf(r)]?keyOf(r):null);
-      if(!fk)continue;const tgt=fresh[fk];
+      let tgt;
+      if(fk)tgt=fresh[fk];
+      else if(r._new){const c={...r};delete c.key;delete c.__key;delete c._new;fresh[keyOf(r)]=c;tgt=c;delete r._new}
+      else continue;
       for(const f of APP_FIELDS){
-        if(r[f]===undefined)continue;
+        if(r[f]===undefined)continue;if(f==="tags"&&r.tags_old===undefined)continue;if(f==="trailer"&&!r.trailer){if(r._trailerCleared){tgt.trailer=null;delete r._trailerCleared}continue}if(f==="cover"&&!r.cover){if(r._coverCleared){tgt.cover=null;delete r._coverCleared}continue}
         if(f==="rating"){const old=tgt.rating&&typeof tgt.rating==="object"?tgt.rating:{};tgt.rating={...old,...JSON.parse(JSON.stringify(r.rating)),criteria:{...old.criteria,...r.rating.criteria}}}
         else tgt[f]=JSON.parse(JSON.stringify(r[f]));
       }
       done.push(id);
     }
-    if(done.length){
+    let removed=0;
+    for(const id of [...delSet]){const k=byId.get(id);if(k&&fresh[k]&&fresh[k].from==="Вручную"){delete fresh[k];removed++}delSet.delete(id);try{await (await fsDir.getDirectoryHandle("обложки")).removeEntry(id+".jpg")}catch(e){}}
+    saveDel();
+    if(done.length||removed){
       const bk=await fsDir.getFileHandle("источники.bak.json",{create:true});
       let w=await bk.createWritable();await w.write(text);await w.close();
       w=await fh.createWritable();await w.write(JSON.stringify(fresh,null,2)+"\n");await w.close();
     }
-    done.forEach(id=>dirty.delete(id));
+    done.forEach(id=>dirty.delete(id));saveDirty();
+    if(fsToast){fsToast=false;showToast("Сохранено в источники.json")}
     fsLast=Date.now();fsStatus("💾 сохранено "+clock()+(dirty.size?" (часть записей в файле не найдена)":""));
   }catch(e){fsLast=Date.now();fsStatus("⚠ не сохранено: "+e.message);showToast("Не сохранено: "+e.message)}
-  finally{fsBusy=false;if(dirty.size&&fsOn)scheduleSave()}
+  finally{fsBusy=false;if(fsAgain){fsAgain=false;fsSave();return}if(dirty.size&&fsOn)scheduleSave()}
 }
 async function fsLoad(){
   if(dirty.size)await fsSave();
   try{
     const fh=await fsDir.getFileHandle("источники.json");
     const text=await (await fh.getFile()).text();
+    const keep=records.filter(r=>dirty.has(r.id||keyOf(r))).map(r=>({id:r.id,key:keyOf(r),v:Object.fromEntries(APP_FIELDS.filter(f=>r[f]!==undefined).map(f=>[f,JSON.parse(JSON.stringify(r[f]))]))}));
+    const fresh0=records.filter(r=>r._new);
     applyImport(text,"источники.json",true);
-    fsOn=true;fsNeedPerm=false;dirty.clear();fsStatus("💾 подключено, "+records.length+" записей");$("fsBtn").textContent="🔄 Обновить из файла";
+    if(delSet.size)records=records.filter(r=>!(delSet.has(r.id)&&r.from==="Вручную"));
+    fresh0.forEach(r=>{if(!records.some(x=>x.id===r.id||keyOf(x)===keyOf(r))){records.push(r);dataFor(r);dirty.add(r.id)}});
+    keep.forEach(k=>{const r=records.find(x=>(k.id&&x.id===k.id)||keyOf(x)===k.key);if(!r){return}Object.assign(r,k.v);delete userData[keyOf(r)];dataFor(r);dirty.add(r.id||keyOf(r))});
+    migrateAllTags();saveDirty();persist();render();
+    fsOn=true;fsNeedPerm=false;fsStatus("💾 подключено, "+records.length+" записей");fsCovers();$("fsBtn").textContent="🔄 Обновить из файла";
   }catch(e){fsStatus("⚠ "+e.message);showToast("В папке нет читаемого источники.json")}
 }
 async function fsConnect(){
@@ -374,10 +564,11 @@ async function fsConnect(){
 async function fsRestore(){
   try{const h=await idbGetH("dir");if(!h)return;fsDir=h;
     const p=await h.queryPermission({mode:"readwrite"});
-    if(p==="granted")await fsLoad();else{fsNeedPerm=true;$("fsBtn").textContent="📁 Разрешить доступ к папке";fsStatus("нужно одно нажатие")}
+    if(p==="granted")await fsLoad();else{fsNeedPerm=true;$("fsBtn").textContent="📁 Разрешить доступ к папке";fsStatus("⚠ данные из памяти. Нажми на экран — папка подключится")}
   }catch(e){}
 }
 $("fsBtn").onclick=fsConnect;
+document.addEventListener("click",e=>{if(fsNeedPerm&&!fsOn&&!e.target.closest("#fsBtn,.modal,.overlay")){fsConnect()}},true);
 if(!window.showDirectoryPicker){$("fsBtn").style.display="none";fsStatus("автосохранение: открой в Chrome")}else fsRestore();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&dirty.size)fsSave()});
 loadCovers();
