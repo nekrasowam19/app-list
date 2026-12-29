@@ -28,6 +28,14 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#141720ee;backdrop-filter:
 .brand,.hero,#importBtn,#exportBtn,nav [data-page=stats],nav [data-page=settings],.stats .stat:nth-child(n+2){display:none!important}.stats{grid-template-columns:1fr!important}header{justify-content:flex-start}
 .poster img.blur,.detail-poster img.blur{filter:blur(14px) brightness(.55);transform:scale(1.2)}.poster.wide img:not(.blur),.detail-poster.wide img:not(.blur){object-fit:contain;z-index:1}
 .covgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.covgrid img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;cursor:pointer;border:1px solid var(--line);background:#222}.covgrid .hint,.covgrid p{grid-column:1/-1}
+#searchRev{flex:.7}
+@media(max-width:600px){
+ .toolbar{gap:8px}
+ .toolbar #search,.toolbar #searchRev{flex:1 1 100%}
+ .toolbar select.field{flex:1 1 calc(50% - 4px);min-width:0;width:auto;font-size:14px;padding:10px 9px}
+ .toolbar #authFilter{flex-basis:100%}
+ .toolbar button.small{flex:1 1 auto}
+}
 </style>
 </head>
 <body>
@@ -43,7 +51,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#141720ee;backdrop-filter:
   <div class="stat"><b id="countWatching">0</b><span>смотрю</span></div>
   <div class="stat"><b id="avgScore">—</b><span>средняя оценка</span></div>
  </div>
- <div class="toolbar" id="toolbar"><input class="field search" id="search" placeholder="Поиск по названию, папке, тегу…"><select class="field" id="sort"><option value="name">По названию</option><option value="score">По оценке</option><option value="recent">Сначала новые</option><option value="duration">По длительности</option></select><select class="field" id="srcFilter"></select><select class="field" id="authFilter" style="display:none"></select><select class="field" id="oriFilter"><option value="">Ориентация: любая</option><option value="horizontal">Горизонтальное</option><option value="vertical">Вертикальное</option><option value="__none">Не определена</option></select><select class="field" id="covFilter"><option value="">Обложка: любая</option><option value="has">С обложкой</option><option value="none">Без обложки</option></select><button id="newSeries" class="small">＋ Сериал</button><button id="newGroup" class="small">＋ Группа</button><button id="coversBtn" class="small">🖼 Обложки</button><button id="tagsBtn" class="small">🏷 Теги</button><input id="coversInput" type="file" multiple hidden><input id="oneTrailerInput" type="file" accept="video/*" hidden><input id="oneCoverInput" type="file" hidden></div>
+ <div class="toolbar" id="toolbar"><input class="field search" id="search" placeholder="Поиск по названию, папке, тегу…"><input class="field search" id="searchRev" placeholder="Поиск по рецензиям…"><select class="field" id="sort"><option value="name">По названию</option><option value="score">По оценке</option><option value="recent">Сначала новые</option><option value="duration">По длительности</option></select><select class="field" id="srcFilter"></select><select class="field" id="authFilter" style="display:none"></select><select class="field" id="oriFilter"><option value="">Ориентация: любая</option><option value="horizontal">Горизонтальное</option><option value="vertical">Вертикальное</option><option value="__none">Не определена</option></select><select class="field" id="covFilter"><option value="">Обложка: любая</option><option value="has">С обложкой</option><option value="none">Без обложки</option></select><button id="newSeries" class="small">＋ Сериал</button><button id="newGroup" class="small">＋ Группа</button><button id="coversBtn" class="small">🖼 Обложки</button><button id="tagsBtn" class="small">🏷 Теги</button><input id="coversInput" type="file" multiple hidden><input id="oneTrailerInput" type="file" accept="video/*" hidden><input id="oneCoverInput" type="file" hidden></div>
  <div class="tabs" id="tabs"></div>
  <div id="content"></div>
 </main>
@@ -248,7 +256,7 @@ function statusLabel(v){return (statuses.find(x=>x[0]===v)||statuses[1])[1]}
 function renderStats(){let vals=records.map(r=>scoreFor(r)).filter(x=>x!==null);$("countAll").textContent=records.length;$("countWatched").textContent=records.filter(r=>dataFor(r).status==="watched").length;$("countWatching").textContent=records.filter(r=>dataFor(r).status==="watching").length;$("avgScore").textContent=vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1):"—"}
 function renderTabs(){let items=[["all","Все"],...(page==="favorites"?[]:[["favorites","★ Избранное"]]),...statuses.map(s=>[s[0],s[1]])];$("tabs").innerHTML=items.map(([v,l])=>`<button class="tab ${currentTab===v?"active":""}" data-tab="${v}">${l}</button>`).join("");$("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{currentTab=b.dataset.tab;render()})}
 // ===== Обложки =====
-const COVER_DIR="file:///storage/emulated/0/Служебное/обложки/";
+const COVER_DIR="file:///storage/emulated/0/Служебное/сайт с сериалами/обложки/";
 let covers={}; // имя файла без расширения -> уменьшенная картинка
 function normName(s){return String(s??"").toLowerCase().replace(/ё/g,"е").normalize("NFC").replace(/[^\p{L}\p{N}]+/gu,"")}
 function baseName(p){return String(p??"").split("/").pop()}
@@ -294,12 +302,12 @@ async function importCovers(files){
 }
 async function loadNewCovers(r){
   const grid=document.getElementById("newCovGrid");if(!grid)return;
-  if(!fsOn||!fsDir){grid.innerHTML='<span class="hint">Сначала подключи папку Служебное (кнопка вверху).</span>';return}
+  if(!fsOn||!fsDir){grid.innerHTML='<span class="hint">Сначала подключи папку «сайт с сериалами» (кнопка вверху).</span>';return}
   try{
     const d=await fsDir.getDirectoryHandle("новые обложки",{create:true}),items=[];
     for await(const [n,h] of d.entries())if(h.kind==="file"&&/\.(jpe?g|png|webp)$/i.test(n))items.push([n,h]);
     items.sort((a,b)=>a[0].localeCompare(b[0]));
-    if(!items.length){grid.innerHTML='<span class="hint">В папке «новые обложки» (внутри Служебное) пусто. Положи туда картинки.</span>';return}
+    if(!items.length){grid.innerHTML='<span class="hint">В папке «новые обложки» (внутри «сайт с сериалами») пусто. Положи туда картинки.</span>';return}
     grid.innerHTML="";
     for(const [n,h] of items.slice(0,60)){const u=URL.createObjectURL(await h.getFile()),im=document.createElement("img");im.loading="lazy";im.src=u;im.title=n;im.onclick=()=>pickFromFolder(r,n,h,d);grid.appendChild(im)}
     if(items.length>60)grid.insertAdjacentHTML("beforeend",`<p class="hint">Показано 60 из ${items.length}</p>`);
@@ -316,13 +324,13 @@ async function pickFromFolder(r,name,h,d){
 function trailerExt(n){const m=String(n).match(/\.(mp4|webm|mov|m4v|mkv)$/i);return m?m[1].toLowerCase():"mp4"}
 function renderTrailer(r){
   const box=$("trailerBox");if(!box)return;
-  box.innerHTML=(r.trailer?'<div id="trailerPlayer"></div><div class="actions" style="margin-top:8px"><button id="playTrailer">▶ Смотреть трейлер</button><button id="pickTrailer">🎬 Заменить</button><button id="removeTrailerBtn">Убрать</button></div>':'<div class="actions" style="margin-top:0"><button id="pickTrailer">🎬 Выбрать трейлер</button></div>')+'<p class="hint">Видео копируется в папку Служебное/трейлеры. Лучше короткое, до 30 МБ.</p>';
+  box.innerHTML=(r.trailer?'<div id="trailerPlayer"></div><div class="actions" style="margin-top:8px"><button id="playTrailer">▶ Смотреть трейлер</button><button id="pickTrailer">🎬 Заменить</button><button id="removeTrailerBtn">Убрать</button></div>':'<div class="actions" style="margin-top:0"><button id="pickTrailer">🎬 Выбрать трейлер</button></div>')+'<p class="hint">Видео копируется в папку «сайт с сериалами»/трейлеры. Лучше короткое, до 30 МБ.</p>';
   $("pickTrailer").onclick=()=>{$("oneTrailerInput").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)setTrailer(r,f)};$("oneTrailerInput").click()};
   if($("playTrailer"))$("playTrailer").onclick=()=>playTrailer(r);
   if($("removeTrailerBtn"))$("removeTrailerBtn").onclick=()=>removeTrailer(r);
 }
 async function playTrailer(r){
-  if(!fsOn||!fsDir){showToast("Сначала подключи папку Служебное (кнопка вверху)");return}
+  if(!fsOn||!fsDir){showToast("Сначала подключи папку «сайт с сериалами» (кнопка вверху)");return}
   try{
     const parts=String(r.trailer).split("/"),d=await fsDir.getDirectoryHandle(parts[0]),f=await (await d.getFileHandle(parts[1])).getFile();
     const p=$("trailerPlayer");if(!p)return;if(p.dataset.url)URL.revokeObjectURL(p.dataset.url);
@@ -331,7 +339,7 @@ async function playTrailer(r){
   }catch(e){showToast("Файл трейлера не найден в папке «трейлеры»")}
 }
 async function setTrailer(r,file){
-  if(!fsOn||!fsDir){showToast("Сначала подключи папку Служебное (кнопка вверху)");return}
+  if(!fsOn||!fsDir){showToast("Сначала подключи папку «сайт с сериалами» (кнопка вверху)");return}
   const mb=file.size/1048576;
   if(mb>30&&!confirm("Файл большой: "+mb.toFixed(0)+" МБ. Всё равно добавить?"))return;
   try{
@@ -361,7 +369,7 @@ async function removeCover(r){
   render();if(fsOn)fsNow();showToast("Обложка убрана");
 }
 async function setCover(r,file){
-  if(!fsOn||!fsDir){showToast("Сначала подключи папку: обложка сохраняется в Служебное/обложки");return false}
+  if(!fsOn||!fsDir){showToast("Сначала подключи папку: обложка сохраняется в «сайт с сериалами»/обложки");return false}
   try{
     const data=await shrink(file),bin=atob(data.split(",")[1]),u8=new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
@@ -379,7 +387,7 @@ async function setCover(r,file){
   }catch(e){showToast("Не удалось сохранить обложку: "+e.name);return false}
 }
 function renderCards(list){if(!list.length)return `<div class="empty">Ничего не найдено.<br><span class="hint">Импортируй свой JSON или измени фильтры.</span></div>`;return `<div class="grid">${list.map(r=>{let d=dataFor(r),s=scoreFor(r),title=titleOf(r),group=groups.find(g=>g.id===d.group);return `<article class="card" data-key="${escapeHtml(keyOf(r))}"><div class="poster"><span>${escapeHtml(title)}</span>${coverImg(r)}${r.favorite?'<i class="star">★</i>':""}</div><div class="card-body"><div class="card-title-row"><div class="card-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>${copyBtn(title)}</div>${synopsisOf(r)?`<div class="syn">${escapeHtml(synopsisOf(r))}</div>`:""}<div class="meta">${escapeHtml([srcList(r).join(", "),r.duration||"—"].filter(Boolean).join(" · "))}</div><div class="chips">${d.status!=="none"?`<span class="chip">${escapeHtml(statusLabel(d.status))}</span>`:""}${s!==null?`<span class="chip score">★ ${s.toFixed(1)}</span>`:""}${group?`<span class="chip">${escapeHtml(group.name)}</span>`:""}</div></div></article>`}).join("")}</div>`}
-function render(){renderStats();renderTabs();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));let content=$("content");if(page==="catalog"||page==="favorites"){updSrcOptions();updAuthOptions();let q=$("search").value.toLowerCase(),sort=$("sort").value,srcSel=$("srcFilter").value,covSel=$("covFilter").value,oriSel=$("oriFilter").value,authSel=$("authFilter").value;let list=records.filter(r=>{let d=dataFor(r),hay=[titleOf(r),origForSearch(r),(r.sources||[]).join(" "),Object.values(authMap(r)).join(" "),r.name_old||"",searchTags(r).join(" ")].join(" ").toLowerCase();return (!q||hay.includes(q))&&srcMatch(r,srcSel)&&authMatch(r,srcSel,authSel)&&oriMatch(r,oriSel)&&(!covSel||(covSel==="has")===hasCover(r))&&(page!=="favorites"||r.favorite)&&tagMatch(r)&&(currentTab==="all"||(currentTab==="favorites"?r.favorite:d.status===currentTab))});list.sort((a,b)=>sort==="score"?(scoreFor(b)||0)-(scoreFor(a)||0):sort==="duration"?(b.duration_sec||0)-(a.duration_sec||0):sort==="recent"?String(b.added||"").localeCompare(String(a.added||""))||titleOf(a).localeCompare(titleOf(b),"ru"):titleOf(a).localeCompare(titleOf(b),"ru"));content.innerHTML=renderCards(list);content.querySelectorAll(".card").forEach(c=>c.onclick=()=>openDetail(c.dataset.key));$("toolbar").style.display="flex";$("tabs").style.display="flex"}
+function render(){renderStats();renderTabs();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));let content=$("content");if(page==="catalog"||page==="favorites"){updSrcOptions();updAuthOptions();let q=$("search").value.toLowerCase(),rq=$("searchRev").value.toLowerCase(),sort=$("sort").value,srcSel=$("srcFilter").value,covSel=$("covFilter").value,oriSel=$("oriFilter").value,authSel=$("authFilter").value;let list=records.filter(r=>{let d=dataFor(r),hay=[titleOf(r),origForSearch(r),(r.sources||[]).join(" "),Object.values(authMap(r)).join(" "),r.name_old||"",searchTags(r).join(" ")].join(" ").toLowerCase();return (!q||hay.includes(q))&&(!rq||String(d.review||"").toLowerCase().includes(rq))&&srcMatch(r,srcSel)&&authMatch(r,srcSel,authSel)&&oriMatch(r,oriSel)&&(!covSel||(covSel==="has")===hasCover(r))&&(page!=="favorites"||r.favorite)&&tagMatch(r)&&(currentTab==="all"||(currentTab==="favorites"?r.favorite:d.status===currentTab))});list.sort((a,b)=>sort==="score"?(scoreFor(b)||0)-(scoreFor(a)||0):sort==="duration"?(b.duration_sec||0)-(a.duration_sec||0):sort==="recent"?String(b.added||"").localeCompare(String(a.added||""))||titleOf(a).localeCompare(titleOf(b),"ru"):titleOf(a).localeCompare(titleOf(b),"ru"));content.innerHTML=renderCards(list);content.querySelectorAll(".card").forEach(c=>c.onclick=()=>openDetail(c.dataset.key));$("toolbar").style.display="flex";$("tabs").style.display="flex"}
 else if(page==="groups"){ $("toolbar").style.display="none";$("tabs").style.display="none";content.innerHTML=`<div class="actions"><button class="primary" id="createGroup">＋ Создать группу</button></div>${groups.length?groups.map(g=>`<div class="group-row"><div><b>${escapeHtml(g.name)}</b><small>${records.filter(r=>dataFor(r).group===g.id).length} видео</small></div><div><button class="small" data-open-group="${g.id}">Открыть</button><button class="small" data-edit-group="${g.id}">⋯</button></div></div>`).join(""):'<div class="empty">Пока нет групп. Создай, например, сериал, сезон или франшизу.</div>'}`;$("createGroup").onclick=createGroup;content.querySelectorAll("[data-open-group]").forEach(b=>b.onclick=()=>openGroup(b.dataset.openGroup));content.querySelectorAll("[data-edit-group]").forEach(b=>b.onclick=()=>editGroup(b.dataset.editGroup))}
 else if(page==="sources"){$("toolbar").style.display="none";$("tabs").style.display="none";
   const cnt=n=>records.filter(r=>srcList(r).some(x=>x.toLowerCase()===n.toLowerCase())).length;
@@ -401,6 +409,7 @@ function openDetail(key){
   <div class="section"><h4>Синопсис</h4><textarea class="field" id="synopsisEdit" placeholder="Краткое описание сюжета…">${escapeHtml(synopsisOf(r))}</textarea></div>
   <div class="section"><h4>Название</h4><input class="field" id="nameEdit" value="${escapeHtml(r.name||title)}"><p class="hint">Меняется только показываемое название. Файл видео и связи с базой не затрагиваются.</p></div>
   <div class="section"><h4>Платформы</h4>${srcPicker(srcList(r))}</div>
+  <div class="section"><h4>Субтитры</h4><label style="display:flex;gap:8px;align-items:center"><input id="subsToggle" type="checkbox" ${r.subs?"checked":""}> Есть субтитры (отмечаю сама после просмотра)</label></div>
   <div class="section"><h4>Статус просмотра</h4><select class="field" id="detailStatus" style="width:100%">${statuses.map(x=>`<option value="${x[0]}" ${d.status===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select></div>
   <div class="section"><h4>Оценки по критериям</h4>${criteria.map(c=>`<div class="criteria"><span>${c}</span><input class="field criterion" data-criterion="${c}" type="number" min="1" max="10" step="1" placeholder="—" value="${d.criteria[c]??""}"></div>`).join("")}
   <div class="form-row" style="margin-top:12px"><label>Итоговая оценка (можно задать вручную)</label><input class="field" id="overallScore" type="number" min="1" max="10" step=".1" placeholder="Автоматически" value="${d.score??""}"></div><p class="hint">Если итог не задан вручную, он считается как среднее заполненных критериев. Качество ИИ включает озвучку, монтаж и динамику.</p></div>
@@ -415,7 +424,7 @@ function openDetail(key){
   $("closeModal").onclick=closeModal;
   $("toggleFavorite").onclick=()=>{r.favorite=!r.favorite;markDirty(r);persist();render();$("toggleFavorite").textContent=r.favorite?"★ Убрать из избранного":"☆ В избранное"};
   bindTagLimit($("modal"),true);srcBind($("modal"),authMap(r));renderTrailer(r);$("newCovBox").addEventListener("toggle",()=>{if($("newCovBox").open)loadNewCovers(r)});if($("removeCoverBtn"))$("removeCoverBtn").onclick=()=>removeCover(r);if($("delSeries"))$("delSeries").onclick=()=>deleteSeries(r);$("saveDetail").onclick=()=>{
-    d.status=$("detailStatus").value;d.criteria={};
+    d.status=$("detailStatus").value;r.subs=$("subsToggle").checked;d.criteria={};
     document.querySelectorAll(".criterion").forEach(i=>{if(i.value!=="")d.criteria[i.dataset.criterion]=Number(i.value)});
     d.score=$("overallScore").value===""?null:Number($("overallScore").value);
     d.review=$("review").value;d.spoiler=$("spoiler").checked;d.group=$("detailGroup").value||null;d.tags=readTagBoxes($("modal"));if(d.status==="watched"&&Object.values(d.tags).flat().length&&(r.tags||[]).length){r.tags_old=[...new Set([...(r.tags_old||[]),...r.tags])];r.tags=[]}r.synopsis=$("synopsisEdit").value.trim();
@@ -423,7 +432,7 @@ function openDetail(key){
     r.sources=srcRead($("modal"));{const au=authRead($("modal"));r.authors=Object.fromEntries(Object.entries(au).filter(([p])=>r.sources.some(x=>x.toLowerCase()===p.toLowerCase())))}r.status_v2=true;markDirty(r);
     persist();closeModal();render();
     if(fsOn)fsNow();
-    else if(window.showDirectoryPicker&&confirm("Папка Служебное не подключена: изменения пока только в памяти браузера, в источники.json они не попадут.\nПодключить папку сейчас?"))fsConnect();
+    else if(window.showDirectoryPicker&&confirm("Папка «сайт с сериалами» не подключена: изменения пока только в памяти браузера, в источники.json они не попадут.\nПодключить папку сейчас?"))fsConnect();
     else showToast("Сохранено только в браузере. Подключи папку (кнопка вверху).");
   };
 }
@@ -528,11 +537,11 @@ function applyImport(text,fname,silent){
   }
 }
 function resetDemo(){if(!confirm("Сбросить оценки, статусы и группы прототипа?"))return;["sl_user_v3","sl_groups_v3","sl_starred_v3","sl_records_v3"].forEach(k=>localStorage.removeItem(k));userData={};groups=[];records=demo.map(x=>({...x}));render();showToast("Демо восстановлено")}
-$("importBtn").onclick=()=>$("fileInput").click();$("fileInput").onchange=e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value=""};$("exportBtn").onclick=exportData;$("search").oninput=render;$("sort").onchange=render;$("newGroup").onclick=createGroup;$("srcFilter").onchange=render;$("covFilter").onchange=render;$("newSeries").onclick=newSeries;document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{page=b.dataset.page;if(page==="catalog"||page==="favorites")currentTab="all";render()});
+$("importBtn").onclick=()=>$("fileInput").click();$("fileInput").onchange=e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value=""};$("exportBtn").onclick=exportData;$("search").oninput=render;$("searchRev").oninput=render;$("sort").onchange=render;$("newGroup").onclick=createGroup;$("srcFilter").onchange=render;$("covFilter").onchange=render;$("newSeries").onclick=newSeries;document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{page=b.dataset.page;if(page==="catalog"||page==="favorites")currentTab="all";render()});
 $("tagsBtn").onclick=openTagFilter;$("oriFilter").onchange=render;$("authFilter").onchange=render;$("coversBtn").onclick=()=>$("coversInput").click();$("coversInput").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)importCovers(f)};
 records=demo.map(x=>({...x}));loadSaved();render();
-// ===== Автосохранение в папку Служебное (только в Chrome) =====
-const APP_FIELDS=["status","rating","review","review_spoiler","group_id","group_name","favorite","app_tags","synopsis","status_v2","cover","name","name_old","sources","authors","tags","tags_old","trailer"];
+// ===== Автосохранение в папку «сайт с сериалами» (только в Chrome) =====
+const APP_FIELDS=["subs","status","rating","review","review_spoiler","group_id","group_name","favorite","app_tags","synopsis","status_v2","cover","name","name_old","sources","authors","tags","tags_old","trailer"];
 let fsToast=false,fsAgain=false;
 function fsNow(){fsToast=true;if(fsTimer){clearTimeout(fsTimer);fsTimer=null}if(fsBusy){fsAgain=true;return}fsSave()}
 let fsDir=null,fsOn=false,fsLast=0,fsTimer=null,fsBusy=false,fsNeedPerm=false;const dirty=new Set(JSON.parse(localStorage.getItem("sl_dirty")||"[]"));function saveDirty(){try{localStorage.setItem("sl_dirty",JSON.stringify([...dirty]))}catch(e){}}
@@ -540,6 +549,7 @@ function idbOpen(){return new Promise((ok,bad)=>{const q=indexedDB.open("sl_fs",
 async function idbSet(k,v){const d=await idbOpen();return new Promise((ok,bad)=>{const t=d.transaction("h","readwrite");t.objectStore("h").put(v,k);t.oncomplete=ok;t.onerror=()=>bad(t.error)})}
 async function idbGetH(k){const d=await idbOpen();return new Promise((ok,bad)=>{const q=d.transaction("h").objectStore("h").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
 function fsStatus(t){$("fsStatus").textContent=t}
+function fsReset(){fsDir=null;fsOn=false;fsNeedPerm=false;$("fsBtn").textContent="📁 Подключить папку";fsStatus("⚠ прежняя папка не найдена: нажми кнопку и выбери «сайт с сериалами»")}
 function clock(){return new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
 function markDirty(r){dirty.add(r.id||keyOf(r));saveDirty()}
 function scheduleSave(){if(!fsOn||(!dirty.size&&!delSet.size)||fsTimer)return;fsStatus("💾 есть несохранённое…");fsTimer=setTimeout(()=>{fsTimer=null;fsSave()},Math.max(0,fsLast+60000-Date.now()))}
@@ -591,11 +601,11 @@ async function fsLoad(){
     fresh0.forEach(r=>{if(!records.some(x=>x.id===r.id||keyOf(x)===keyOf(r))){records.push(r);dataFor(r);dirty.add(r.id)}});
     keep.forEach(k=>{const r=records.find(x=>(k.id&&x.id===k.id)||keyOf(x)===k.key);if(!r){return}Object.assign(r,k.v);delete userData[keyOf(r)];dataFor(r);dirty.add(r.id||keyOf(r))});
     migrateAllTags();saveDirty();persist();render();
-    fsOn=true;fsNeedPerm=false;fsStatus("💾 подключено, "+records.length+" записей");fsCovers();$("fsBtn").textContent="🔄 Обновить из файла";
-  }catch(e){fsStatus("⚠ "+e.message);showToast("В папке нет читаемого источники.json")}
+    fsOn=true;fsNeedPerm=false;fsStatus("💾 подключено, "+records.length+" записей");fsCovers();$("fsBtn").textContent="🔄 Обновить из файла";return true;
+  }catch(e){fsStatus("⚠ "+e.message);showToast("В этой папке нет источники.json. Нажми кнопку и выбери папку «сайт с сериалами»");return false}
 }
 async function fsConnect(){
-  if(fsNeedPerm&&fsDir){try{if(await fsDir.requestPermission({mode:"readwrite"})==="granted"){await fsLoad();return}}catch(e){}}
+  if(fsNeedPerm&&fsDir){try{if(await fsDir.requestPermission({mode:"readwrite"})==="granted"){if(await fsLoad())return;fsReset();return}}catch(e){}}
   if(fsOn){await fsLoad();showToast("Обновлено из файла");return}
   try{
     fsDir=await showDirectoryPicker({mode:"readwrite"});
@@ -607,7 +617,7 @@ async function fsConnect(){
 async function fsRestore(){
   try{const h=await idbGetH("dir");if(!h)return;fsDir=h;
     const p=await h.queryPermission({mode:"readwrite"});
-    if(p==="granted")await fsLoad();else{fsNeedPerm=true;$("fsBtn").textContent="📁 Разрешить доступ к папке";fsStatus("⚠ данные из памяти. Нажми на экран — папка подключится")}
+    if(p==="granted"){if(!await fsLoad())fsReset()}else{fsNeedPerm=true;$("fsBtn").textContent="📁 Разрешить доступ к папке";fsStatus("⚠ данные из памяти. Нажми на экран — папка подключится")}
   }catch(e){}
 }
 $("fsBtn").onclick=fsConnect;
