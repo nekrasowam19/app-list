@@ -58,6 +58,7 @@ body{background:#100f17}.stats{display:none!important}header{flex-wrap:wrap;alig
 .badges{position:absolute;left:8px;bottom:8px;display:flex;gap:5px;z-index:3}.badges b{min-width:26px;padding:3px 7px;border-radius:99px;background:#000b;color:#fff;font-size:12px;text-align:center}
 .overlay:has(#addS),.overlay:has(#nsName),.overlay:has(#groupName){align-items:center}.overlay:has(#nsName) .modal{max-height:92dvh}
 #tagModal:not(:has(.savebar)){padding-bottom:19px}#tagModal .actions button{flex:1;min-height:48px}
+.bitem{padding:0;border:3px solid transparent;overflow:hidden;background:none;position:relative}.bitem img{width:100%;aspect-ratio:2/3;object-fit:contain;display:block;background:#000}.bitem span{display:block;font-size:10px;line-height:1.2;padding:3px;height:28px;overflow:hidden}.bitem.on{border-color:#8b5cf6;background:#8b5cf6}.bitem.on:after{content:"✓";position:absolute;top:6px;right:6px;background:#8b5cf6;border-radius:50%;width:26px;height:26px;line-height:26px}
 </style>
 </head>
 <body>
@@ -73,7 +74,7 @@ body{background:#100f17}.stats{display:none!important}header{flex-wrap:wrap;alig
   <div class="stat"><b id="countWatching">0</b><span>смотрю</span></div>
   <div class="stat"><b id="avgScore">—</b><span>средняя оценка</span></div>
  </div>
- <div class="toolbar" id="toolbar"><input class="field search" type="search" enterkeyhint="search" id="search" placeholder="Поиск"><button id="filtBtn">Фильтры</button><input class="field search" type="search" enterkeyhint="search" id="searchRev" placeholder="Поиск по рецензиям…"><select class="field" id="sort"><option value="name">По названию</option><option value="score">По оценке</option><option value="recent">Сначала новые</option><option value="duration">По длительности</option></select><select class="field" id="srcFilter"></select><select class="field" id="authFilter" style="display:none"></select><select class="field" id="oriFilter"><option value="">Ориентация: любая</option><option value="horizontal">Горизонтальное</option><option value="vertical">Вертикальное</option><option value="__none">Не определена</option></select><select class="field" id="covFilter"><option value="">Обложка: любая</option><option value="has">С обложкой</option><option value="none">Без обложки</option></select><select class="field" id="subsFilter"><option value="">Субтитры: любые</option><option value="yes">Есть субтитры</option><option value="no">Нет субтитров</option></select><button id="newSeries" class="small">＋ Сериал</button><button id="newGroup" class="small">＋ Группа</button><button id="tagsBtn" class="small">🏷 Теги</button><input id="coversInput" type="file" multiple hidden><input id="oneTrailerInput" type="file" accept="video/*" hidden><input id="oneCoverInput" type="file" hidden></div>
+ <div class="toolbar" id="toolbar"><input class="field search" type="search" enterkeyhint="search" id="search" placeholder="Поиск"><button id="filtBtn">Фильтры</button><input class="field search" type="search" enterkeyhint="search" id="searchRev" placeholder="Поиск по рецензиям…"><select class="field" id="sort"><option value="name">По названию</option><option value="score">По оценке</option><option value="recent">Сначала новые</option><option value="duration">По длительности</option></select><select class="field" id="srcFilter"></select><select class="field" id="authFilter" style="display:none"></select><select class="field" id="oriFilter"><option value="">Ориентация: любая</option><option value="horizontal">Горизонтальное</option><option value="vertical">Вертикальное</option><option value="__none">Не определена</option></select><select class="field" id="covFilter"><option value="">Обложка: любая</option><option value="has">С обложкой</option><option value="none">Без обложки</option></select><select class="field" id="synFilter"><option value=""></option><option value="has">has</option><option value="none">none</option></select><select class="field" id="subsFilter"><option value="">Субтитры: любые</option><option value="yes">Есть субтитры</option><option value="no">Нет субтитров</option></select><button id="newSeries" class="small">＋ Сериал</button><button id="newGroup" class="small">＋ Группа</button><button id="tagsBtn" class="small">🏷 Теги</button><input id="coversInput" type="file" multiple hidden><input id="oneTrailerInput" type="file" accept="video/*" hidden><input id="oneCoverInput" type="file" hidden></div>
  <div class="tabs" id="tabs"></div>
  <div id="content"></div>
 </main>
@@ -254,8 +255,8 @@ function openTagFilter(){
   const sel={};tagFilter.forEach(t=>{const c=TAG_CATS.find(x=>x[2].includes(t));if(c)(sel[c[0]]=sel[c[0]]||[]).push(t)});
   pickTags(sel,false,v=>{tagFilter=new Set(Object.values(v).flat());updTagBtn();render();openFilters()});
 }
-function openAdd(){$("tagModal").innerHTML=`<div class="modal-head"><h3>Добавить</h3><button class="close" id="shClose" aria-label="Закрыть">×</button></div><div class="actions"><button id="addS">＋ Сериал</button><button id="addG">＋ Группу</button></div>`;const ov=$("tagOverlay");ov.classList.add("show");
-  $("shClose").onclick=()=>ov.classList.remove("show");$("addS").onclick=()=>{ov.classList.remove("show");newSeries()};$("addG").onclick=()=>{ov.classList.remove("show");createGroup()}}
+function openAdd(){$("tagModal").innerHTML=`<div class="modal-head"><h3>Добавить</h3><button class="close" id="shClose" aria-label="Закрыть">×</button></div><div class="actions"><button id="addS">＋ Сериал</button><button id="addG">＋ Группу</button></div><div class="actions"><button id="addC">🎞 Обложки из видео</button></div>`;const ov=$("tagOverlay");ov.classList.add("show");
+  $("shClose").onclick=()=>ov.classList.remove("show");$("addS").onclick=()=>{ov.classList.remove("show");newSeries()};$("addG").onclick=()=>{ov.classList.remove("show");createGroup()};$("addC").onclick=batchCovers}
 let allPlats=false;
 function openFilters(){
   const ov=$("tagOverlay"),box=$("tagModal");
@@ -269,6 +270,7 @@ function openFilters(){
     box.innerHTML=`<div class="modal-head"><h3>Фильтры</h3><button class="close" id="shClose" aria-label="Закрыть">×</button></div>`
       +sec("Сортировка",group("sort",[["name","Название"],["score","Оценка"],["recent","Новые"],["duration","Длительность"]]))
       +sec("Субтитры и обложка",group("subsFilter",[["yes","CC Есть субтитры"],["no","Без субтитров"]])+group("covFilter",[["has","С обложкой"],["none","Без обложки"]]))
+      +sec("Синопсис",group("synFilter",[["has","С синопсисом"],["none","Без синопсиса"]]))
       +sec("Ориентация",group("oriFilter",[["vertical","Вертикальные"],["horizontal","Горизонтальные"],["__none","Не определена"]]))
       +sec("Платформы",shown.map(([v,t])=>pill("plat",v,t,platSel.has(v))).join("")+(srcs.length>5?`<button type="button" class="pill add" id="morePl">${allPlats?"Свернуть":"＋ Ещё"}</button>`:""))
       +(auth?sec("Автор",group("authFilter",auth)):"")
@@ -284,7 +286,7 @@ function openFilters(){
     if($("morePl"))$("morePl").onclick=()=>{allPlats=!allPlats;draw()};
     $("fTags").onclick=openTagFilter;
     $("fRev").oninput=()=>{$("searchRev").value=$("fRev").value;render();count()};$("fRev").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}};
-    $("fReset").onclick=()=>{platSel.clear();tagFilter.clear();["subsFilter","covFilter","oriFilter","authFilter","searchRev"].forEach(i=>$(i).value="");$("sort").value="name";render();draw()};
+    $("fReset").onclick=()=>{platSel.clear();tagFilter.clear();["synFilter","subsFilter","covFilter","oriFilter","authFilter","searchRev"].forEach(i=>$(i).value="");$("sort").value="name";render();draw()};
     box.scrollTop=y};
   draw();ov.classList.add("show");
 }
@@ -326,7 +328,7 @@ function scoreFor(r){let d=dataFor(r);if(d.score!==null&&d.score!==undefined)ret
 function showToast(t){let x=$("toast");x.textContent=t;x.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>x.style.display="none",2300)}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function statusLabel(v){return (statuses.find(x=>x[0]===v)||statuses[1])[1]}
-function renderStats(){$("countTop").textContent=records.length;const fb=$("filtBtn");fb.classList.toggle("on",!!(tagFilter.size||platSel.size||["searchRev","oriFilter","covFilter","subsFilter"].some(i=>$(i).value)));let vals=records.map(r=>scoreFor(r)).filter(x=>x!==null);$("countAll").textContent=records.length;$("countWatched").textContent=records.filter(r=>dataFor(r).status==="watched").length;$("countWatching").textContent=records.filter(r=>dataFor(r).status==="watching").length;$("avgScore").textContent=vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1):"—"}
+function renderStats(){$("countTop").textContent=records.length;const fb=$("filtBtn");fb.classList.toggle("on",!!(tagFilter.size||platSel.size||["synFilter","searchRev","oriFilter","covFilter","subsFilter"].some(i=>$(i).value)));let vals=records.map(r=>scoreFor(r)).filter(x=>x!==null);$("countAll").textContent=records.length;$("countWatched").textContent=records.filter(r=>dataFor(r).status==="watched").length;$("countWatching").textContent=records.filter(r=>dataFor(r).status==="watching").length;$("avgScore").textContent=vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1):"—"}
 function renderTabs(){let items=[["all","Все"],...(page==="favorites"?[]:[["favorites","★ Избранное"]]),...statuses.map(s=>[s[0],s[1]])];$("tabs").innerHTML=items.map(([v,l])=>`<button class="tab ${currentTab===v?"active":""}" data-tab="${v}">${l}</button>`).join("");$("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{currentTab=b.dataset.tab;render()})}
 // ===== Обложки =====
 const COVER_DIR="file:///storage/emulated/0/Служебное/сайт с сериалами/обложки/";
@@ -390,6 +392,48 @@ function previewCover(file,ok,note){
   const u=URL.createObjectURL(file),ov=$("tagOverlay"),close=()=>{ov.classList.remove("show");URL.revokeObjectURL(u)};
   $("tagModal").innerHTML=`<div class="modal-head"><h3>Поставить эту обложку?</h3></div><img id="covPrev" src="${u}" alt="Новая обложка">${note?`<p class="hint">${note}</p>`:""}<div class="savebar"><button id="covNo">Отмена</button><button class="primary" id="covYes">Поставить</button></div>`;
   $("covNo").onclick=close;$("covYes").onclick=async()=>{close();await ok()};ov.classList.add("show");
+}
+async function batchCovers(){
+  if(!fsOn||!fsDir)return showToast("Сначала подключи папку «сайт с сериалами»");
+  let dir;try{dir=await showDirectoryPicker()}catch(e){return}
+  if(!await fsLoad())return;
+  $("tagModal").innerHTML=`<div class="modal-head"><h3>Обложки из видео</h3><button class="close" id="shClose" aria-label="Закрыть">×</button></div><p class="hint" id="bStat">Ищу видео…</p><div class="covgrid" id="bGrid"></div><div class="savebar"><button class="primary" id="bSave">Сохранить · 0</button></div>`;
+  $("tagOverlay").classList.add("show");const grid=$("bGrid"),picked=new Map(),alive=()=>grid.isConnected&&$("tagOverlay").classList.contains("show");
+  $("shClose").onclick=()=>$("tagOverlay").classList.remove("show");
+  $("bSave").onclick=async()=>{if(!picked.size)return showToast("Ничего не выбрано");const list=[...picked];$("tagOverlay").classList.remove("show");let n=0;for(const [r,b] of list)if(await setCover(r,b))n++;fsNow();showToast("Обложек сохранено: "+n)};
+  const files=new Map();
+  const scan=async(d,deep)=>{for await(const [n,h] of d.entries()){if(h.kind==="file"){if(/\.(mp4|mkv|mov|webm|avi|3gp|m4v|wmv|flv)$/i.test(n))files.set(n.toLowerCase(),h)}else if(deep)await scan(h,false)}};
+  try{await scan(dir,true)}catch(e){$("bStat").textContent="Не удалось прочитать папку";return}
+  const todo=records.map(r=>[r,files.get(String(r.file||keyOf(r).split("/").pop()).toLowerCase())]).filter(([r,h])=>h&&!r.cover);
+  let done=0,fail=0;
+  for(const [r,h] of todo){
+    if(!alive())return;
+    try{const [b]=await grabFrames(await h.getFile());const el=document.createElement("button");el.type="button";el.className="bitem";el.setAttribute("aria-pressed","false");
+      el.innerHTML=`<img src="${URL.createObjectURL(b)}" alt=""><span>${escapeHtml(titleOf(r))}</span>`;
+      el.onclick=()=>{const on=!picked.has(r);on?picked.set(r,b):picked.delete(r);el.classList.toggle("on",on);el.setAttribute("aria-pressed",on);$("bSave").textContent="Сохранить · "+picked.size};
+      grid.appendChild(el)}catch(e){fail++}
+    if(!alive())return;$("bStat").textContent=`Готово ${++done} из ${todo.length}${fail?", не открылись: "+fail:""}. Нажми на подходящие.`;
+  }
+  if(!todo.length)$("bStat").textContent="В этой папке нет видео для сериалов без обложки.";
+}
+async function grabFrames(file){
+  const v=document.createElement("video"),u=URL.createObjectURL(file);v.muted=true;v.playsInline=true;v.preload="auto";
+  const wait=ev=>new Promise((ok,bad)=>{const t=setTimeout(()=>bad(Error("долго не отвечает")),15000);v.addEventListener(ev,()=>{clearTimeout(t);ok()},{once:true});v.onerror=()=>{clearTimeout(t);bad(Error("этот формат браузер не открывает"))}});
+  try{
+    const loaded=wait("loadeddata");v.src=u;await loaded;
+    const d=isFinite(v.duration)?v.duration:60,times=[Math.min(0.1,d/2)],out=[];
+    for(const t of times){const sk=wait("seeked");v.currentTime=t;await sk;await new Promise(ok=>setTimeout(ok,150));
+      const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;if(!c.width)throw Error("в видео нет картинки");c.getContext("2d").drawImage(v,0,0);
+      out.push(await new Promise(ok=>c.toBlob(ok,"image/jpeg",.9)))}
+    return out;
+  }finally{v.removeAttribute("src");v.load();URL.revokeObjectURL(u)}
+}
+async function pickFrame(r,file){
+  const grid=document.getElementById("newCovGrid");if(!grid)return;
+  grid.innerHTML='<span class="hint">Достаю кадры…</span>';
+  try{
+    const [b]=await grabFrames(file);previewCover(b,()=>setCover(r,b),"Первый кадр из «"+escapeHtml(file.name)+"»");
+  }catch(e){grid.innerHTML='<span class="hint">Не получилось взять кадр: '+escapeHtml(e.message)+'</span>'}
 }
 async function pickFromFolder(r,name,h,d){
   const f=await h.getFile();
@@ -463,7 +507,7 @@ async function setCover(r,file){
   }catch(e){showToast("Не удалось сохранить обложку: "+e.name);return false}
 }
 function renderCards(list){if(!list.length)return `<div class="empty">Ничего не найдено.<br><span class="hint">Импортируй свой JSON или измени фильтры.</span></div>`;return `<div class="grid">${list.map(r=>{let d=dataFor(r),s=scoreFor(r),title=titleOf(r),group=groups.find(g=>g.id===d.group);return `<article class="card" data-key="${escapeHtml(keyOf(r))}"><div class="poster"><span>${escapeHtml(title)}</span>${coverImg(r)}${r.favorite?'<i class="star">★</i>':""}<div class="badges">${[{watched:"✓",planned:"🔖",deleted:"🗑"}[d.status],r.subs?"CC":""].filter(Boolean).map(x=>`<b>${x}</b>`).join("")}</div></div><div class="card-body"><div class="card-title-row"><div class="card-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>${copyBtn(title)}</div><div class="meta">${escapeHtml([r.duration||"—",srcList(r).map(platName).join(", ")].filter(Boolean).join(" · "))}</div>${synopsisOf(r)?`<div class="syn">${escapeHtml(synopsisOf(r))}</div>`:""}<div class="chips">${s!==null?`<span class="chip score">★ ${s.toFixed(1)}</span>`:""}${group?`<span class="chip">${escapeHtml(group.name)}</span>`:""}</div></div></article>`}).join("")}</div>`}
-function render(){renderStats();renderTabs();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));let content=$("content");if(page==="catalog"||page==="favorites"){updAuthOptions();let q=$("search").value.toLowerCase(),rq=$("searchRev").value.toLowerCase(),sort=$("sort").value,srcSel=platSel.size===1?[...platSel][0]:"",covSel=$("covFilter").value,subSel=$("subsFilter").value,oriSel=$("oriFilter").value,authSel=$("authFilter").value;let list=records.filter(r=>{let d=dataFor(r),hay=[titleOf(r),origForSearch(r),(r.sources||[]).join(" "),Object.values(authMap(r)).join(" "),r.name_old||"",searchTags(r).join(" ")].join(" ").toLowerCase();return (!q||hay.includes(q))&&(!rq||String(d.review||"").toLowerCase().includes(rq))&&(!platSel.size||[...platSel].some(p=>srcMatch(r,p)))&&authMatch(r,srcSel,authSel)&&oriMatch(r,oriSel)&&(!covSel||(covSel==="has")===hasCover(r))&&(!subSel||(subSel==="yes")===!!r.subs)&&(page!=="favorites"||r.favorite)&&tagMatch(r)&&(currentTab==="all"||(currentTab==="favorites"?r.favorite:d.status===currentTab))});list.sort((a,b)=>sort==="score"?(scoreFor(b)||0)-(scoreFor(a)||0):sort==="duration"?(b.duration_sec||0)-(a.duration_sec||0):sort==="recent"?String(b.added||"").localeCompare(String(a.added||""))||titleOf(a).localeCompare(titleOf(b),"ru"):titleOf(a).localeCompare(titleOf(b),"ru"));content.innerHTML=renderCards(list);content.querySelectorAll(".card").forEach(c=>c.onclick=()=>openDetail(c.dataset.key));$("toolbar").style.display="flex";$("tabs").style.display="flex"}
+function render(){renderStats();renderTabs();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));let content=$("content");if(page==="catalog"||page==="favorites"){updAuthOptions();let q=$("search").value.toLowerCase(),rq=$("searchRev").value.toLowerCase(),sort=$("sort").value,srcSel=platSel.size===1?[...platSel][0]:"",covSel=$("covFilter").value,subSel=$("subsFilter").value,oriSel=$("oriFilter").value,authSel=$("authFilter").value;let list=records.filter(r=>{let d=dataFor(r),hay=[titleOf(r),origForSearch(r),(r.sources||[]).join(" "),Object.values(authMap(r)).join(" "),r.name_old||"",searchTags(r).join(" ")].join(" ").toLowerCase();return (!q||hay.includes(q))&&(!rq||String(d.review||"").toLowerCase().includes(rq))&&(!platSel.size||[...platSel].some(p=>srcMatch(r,p)))&&authMatch(r,srcSel,authSel)&&oriMatch(r,oriSel)&&(!covSel||(covSel==="has")===hasCover(r))&&(!$("synFilter").value||($("synFilter").value==="has")===!!synopsisOf(r))&&(!subSel||(subSel==="yes")===!!r.subs)&&(page!=="favorites"||r.favorite)&&tagMatch(r)&&(currentTab==="all"||(currentTab==="favorites"?r.favorite:d.status===currentTab))});list.sort((a,b)=>sort==="score"?(scoreFor(b)||0)-(scoreFor(a)||0):sort==="duration"?(b.duration_sec||0)-(a.duration_sec||0):sort==="recent"?String(b.added||"").localeCompare(String(a.added||""))||titleOf(a).localeCompare(titleOf(b),"ru"):titleOf(a).localeCompare(titleOf(b),"ru"));content.innerHTML=renderCards(list);content.querySelectorAll(".card").forEach(c=>c.onclick=()=>openDetail(c.dataset.key));$("toolbar").style.display="flex";$("tabs").style.display="flex"}
 else if(page==="groups"){ $("toolbar").style.display="none";$("tabs").style.display="none";content.innerHTML=`<div class="actions"><button class="primary" id="createGroup">＋ Создать группу</button></div>${groups.length?groups.map(g=>`<div class="group-row"><div><b>${escapeHtml(g.name)}</b><small>${records.filter(r=>dataFor(r).group===g.id).length} видео</small></div><div><button class="small" data-open-group="${g.id}">Открыть</button><button class="small" data-edit-group="${g.id}">⋯</button></div></div>`).join(""):'<div class="empty">Пока нет групп. Создай, например, сериал, сезон или франшизу.</div>'}`;$("createGroup").onclick=createGroup;content.querySelectorAll("[data-open-group]").forEach(b=>b.onclick=()=>openGroup(b.dataset.openGroup));content.querySelectorAll("[data-edit-group]").forEach(b=>b.onclick=()=>editGroup(b.dataset.editGroup))}
 else if(page==="sources"){$("toolbar").style.display="none";$("tabs").style.display="none";
   const cnt=n=>records.filter(r=>srcList(r).some(x=>x.toLowerCase()===n.toLowerCase())).length;
@@ -519,7 +563,8 @@ function openDetail(key){
   const setSt=v=>{const n=$("detailStatus").value===v?"unwatched":v;$("detailStatus").value=n;[["tWatched","watched"],["tPlanned","planned"]].forEach(([id,x])=>{$(id).classList.toggle("on",n===x);$(id).setAttribute("aria-pressed",n===x)});$("tDeleted").classList.toggle("primary",n==="deleted");$("tDeleted").setAttribute("aria-pressed",n==="deleted")};
   $("tWatched").onclick=()=>setSt("watched");$("tPlanned").onclick=()=>setSt("planned");$("tDeleted").onclick=()=>setSt("deleted");
   const sheet=(t,body)=>{$("tagModal").innerHTML=`<div class="modal-head"><h3>${t}</h3><button class="close" id="shClose" aria-label="Закрыть">×</button></div>${body}`;$("tagOverlay").classList.add("show");$("shClose").onclick=()=>$("tagOverlay").classList.remove("show")};
-  $("pickCover").onclick=()=>{sheet("Обложка",`<h4>Из папки «новые обложки»</h4><div id="newCovGrid" class="covgrid"><span class="hint">Загрузка…</span></div><div class="savebar"><button class="primary" id="fromPhone">📱 Из галереи телефона</button></div>`);loadNewCovers(r);
+  $("pickCover").onclick=()=>{sheet("Обложка",`<h4>Из папки «новые обложки»</h4><div id="newCovGrid" class="covgrid"><span class="hint">Загрузка…</span></div><div class="savebar"><button id="fromVideo">🎞 Кадр из видео</button><button class="primary" id="fromPhone">📱 Из галереи</button></div>`);loadNewCovers(r);
+    $("fromVideo").onclick=()=>{const i=document.createElement("input");i.type="file";i.accept="video/*";i.onchange=()=>{if(i.files[0])pickFrame(r,i.files[0])};i.click()};
     $("fromPhone").onclick=()=>{$("oneCoverInput").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)previewCover(f,()=>setCover(r,f))};$("oneCoverInput").click()}};
   $("moreBtn").onclick=()=>sheet("О файле",`<dl class="info">${[["Имя при скачивании",r.original],["Где в базе",key],["ID",r.id]].map(([n,v])=>`<div><dt>${n}</dt><dd>${escapeHtml(v||"—")}</dd></div>`).join("")}</dl>`);
   $("closeModal").onclick=closeModal;
@@ -530,7 +575,7 @@ function openDetail(key){
     d.status=$("detailStatus").value;r.subs=$("subsToggle").checked;d.criteria={};
     document.querySelectorAll(".criterion").forEach(i=>{if(i.value!=="")d.criteria[i.dataset.criterion]=Number(i.value)});
     d.score=$("overallScore").value===""?null:Number($("overallScore").value);
-    d.review=$("review").value;d.group=$("detailGroup").value||null;d.tags=cloneTags(sel);if(d.status==="watched"&&Object.values(d.tags).flat().length&&(r.tags||[]).length){r.tags_old=[...new Set([...(r.tags_old||[]),...r.tags])];r.tags=[]}r.synopsis=$("synopsisEdit").value.trim();
+    d.review=$("review").value;d.group=$("detailGroup").value||null;d.tags=cloneTags(sel);if(d.status==="watched"&&Object.values(d.tags).flat().length&&(r.tags||[]).length){r.tags_old=[...new Set([...(r.tags_old||[]),...r.tags])];r.tags=[]}{const v=$("synopsisEdit").value.trim();if(!v&&synopsisOf(r))r._synCleared=true;else if(v)delete r._synCleared;r.synopsis=v}
     {const nn=$("nameEdit").value.trim();if(nn&&nn!==(r.name||title)){if(!r.name_old&&r.name)r.name_old=r.name;r.name=nn}}
     r.sources=srcRead($("modal"));{const au=authRead($("modal"));r.authors=Object.fromEntries(Object.entries(au).filter(([p])=>r.sources.some(x=>x.toLowerCase()===p.toLowerCase())))}r.status_v2=true;markDirty(r);
     persist();closeModal();render();
@@ -676,6 +721,7 @@ async function fsSave(){
       else continue;
       for(const f of APP_FIELDS){
         if(r[f]===undefined)continue;if(f==="tags"&&r.tags_old===undefined)continue;if(f==="trailer"&&!r.trailer){if(r._trailerCleared){tgt.trailer=null;delete r._trailerCleared}continue}if(f==="cover"&&!r.cover){if(r._coverCleared){tgt.cover=null;delete r._coverCleared}continue}
+        if(f==="synopsis"&&!r.synopsis&&tgt.synopsis){if(!r._synCleared)continue;delete r._synCleared}
         if(f==="rating"){const old=tgt.rating&&typeof tgt.rating==="object"?tgt.rating:{};tgt.rating={...old,...JSON.parse(JSON.stringify(r.rating)),criteria:{...old.criteria,...r.rating.criteria}}}
         else tgt[f]=JSON.parse(JSON.stringify(r[f]));
       }
